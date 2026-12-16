@@ -7,6 +7,7 @@ import {
   podeMover,
 } from "@labirinto/engine";
 import { CenaTabuleiro, type Interacao } from "../jogo/cena";
+import { useGuia } from "../jogo/guia";
 import { useJogo } from "../jogo/partida";
 
 function interacaoDe(e: EstadoPartida): Interacao {
@@ -26,7 +27,9 @@ export function Tabuleiro3D() {
       aoDeslocar: (lado, indice) => jogo().despachar({ tipo: "deslocar", lado, indice }),
       aoMover: (destino) => jogo().despachar({ tipo: "mover", destino }),
       aoGirar: () => jogo().despachar({ tipo: "girarPecaExtra", sentido: 1 }),
+      aoInspecionar: (alvo, x, y) => useGuia.getState().mostrar(alvo && { alvo, x, y }),
     });
+    cena.definirModoAjuda(useGuia.getState().modoAjuda);
     let ativo = true;
     let tocando = false;
 
@@ -54,9 +57,13 @@ export function Tabuleiro3D() {
       if (s.idPartida !== ant.idPartida) montar();
       else if (s.lances !== ant.lances && s.lances.length > 0) void tocar();
     });
+    const pararGuia = useGuia.subscribe((s, ant) => {
+      if (s.modoAjuda !== ant.modoAjuda) cena.definirModoAjuda(s.modoAjuda);
+    });
     return () => {
       ativo = false;
       parar();
+      pararGuia();
       cena.destruir();
     };
   }, []);

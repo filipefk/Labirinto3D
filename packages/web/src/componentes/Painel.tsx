@@ -1,37 +1,19 @@
 import { type ButtonHTMLAttributes, type ReactNode, useEffect, useState } from "react";
 import {
   CORES_DOS_PORTAIS,
-  type CorPortal,
   type EstadoPartida,
-  type FaceDado,
   ITENS,
   itensDoGrupo,
   jogadorDaVez,
   podeDeslocar,
   podeMover,
 } from "@labirinto/engine";
+import { useGuia } from "../jogo/guia";
 import { NOMES, useJogo } from "../jogo/partida";
-
-const CORES = ["#c0392b", "#2e6fd1", "#2f9e5b", "#e0b021"];
-const COR_DO_PORTAL: Record<CorPortal, string> = {
-  amarelo: "#f2c230",
-  vermelho: "#d9443a",
-  roxo: "#9b59d0",
-  azul: "#3c8de0",
-};
-
-function FaceDoDado({ face }: { face: FaceDado | null }) {
-  const evento = face === "evento";
-  return (
-    <span
-      className="inline-flex size-7 items-center justify-center rounded-md border border-white/25 text-base font-bold text-[#1e2229] shadow"
-      style={{ background: face && !evento ? COR_DO_PORTAL[face] : "#e8e4da" }}
-      title={face ? (evento ? "Evento" : `Goblin ${face}`) : "Ainda não rolado"}
-    >
-      {face === null ? "·" : evento ? "?" : "👺"}
-    </span>
-  );
-}
+import { BotaoAjuda } from "./Ajuda";
+import { Galeria } from "./guia/Galeria";
+import { GuiaDeRegras } from "./guia/GuiaDeRegras";
+import { COR_DO_PORTAL, CORES_DOS_PEOES as CORES, FaceDoDado } from "./guia/pecasDoGuia";
 
 function Portais({ partida }: { partida: EstadoPartida }) {
   return (
@@ -95,6 +77,7 @@ function Situacao({ feito, limitado }: { feito: boolean; limitado: boolean }) {
 
 export function Painel() {
   const { partida, opcoes, animando, erro, registro, despachar, novaPartida } = useJogo();
+  const { janela, abrir, reativarDicas } = useGuia();
   const [recolhido, setRecolhido] = useState(() => innerWidth < 760);
   const vez = jogadorDaVez(partida);
   const limitado = partida.parametros.limitarAcoes;
@@ -102,6 +85,7 @@ export function Painel() {
   useEffect(() => {
     const aoTeclar = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+      if (useGuia.getState().janela) return; // Com regras ou peças abertas, o jogo não recebe teclas.
       const { despachar: d, partida: atual } = useJogo.getState();
       if (e.key === "q" || e.key === "Q") d({ tipo: "girarPecaExtra", sentido: -1 });
       else if ("eErR".includes(e.key)) d({ tipo: "girarPecaExtra", sentido: 1 });
@@ -122,18 +106,28 @@ export function Painel() {
     >
       <h1 className="flex items-center justify-between gap-2 text-[17px] font-semibold">
         Labirinto 3D
-        <button
-          className="cursor-pointer rounded-md border border-[#454c57] bg-[#343a44] px-2 py-0.5 text-sm"
-          title="Mostrar/ocultar painel"
-          onClick={() => setRecolhido((r) => !r)}
-        >
-          ☰
-        </button>
+        <span className="flex gap-1.5">
+          <BotaoDoCabecalho dica="Regras" onClick={() => abrir("regras")}>
+            📖
+          </BotaoDoCabecalho>
+          <BotaoDoCabecalho dica="Peças e dados" onClick={() => abrir("pecas")}>
+            🧩
+          </BotaoDoCabecalho>
+          <BotaoAjuda />
+          <button
+            data-sem-ajuda
+            className="cursor-pointer rounded-md border border-[#454c57] bg-[#343a44] px-2 py-0.5 text-sm"
+            title="Mostrar/ocultar painel"
+            onClick={() => setRecolhido((r) => !r)}
+          >
+            ☰
+          </button>
+        </span>
       </h1>
       {!recolhido && (
         <div className="mt-2.5">
           <Titulo>Peça extra</Titulo>
-          <div className="flex gap-2">
+          <div className="flex gap-2" data-ajuda="girar">
             <Botao onClick={() => despachar({ tipo: "girarPecaExtra", sentido: -1 })}>
               ⟲ Girar <Tecla>Q</Tecla>
             </Botao>
@@ -162,12 +156,12 @@ export function Painel() {
                     {vez.id}
                   </div>
                 )}
-                <div className="flex items-center">
+                <div className="flex items-center" data-ajuda="dado">
                   <b className="inline-block min-w-23 font-medium text-muted">Dado</b>
                   <FaceDoDado face={partida.dado} />
                 </div>
                 {partida.fase === "acoes" && (
-                  <>
+                  <div data-ajuda="acoes">
                     <div>
                       <b className="inline-block min-w-23 font-medium text-muted">Deslocar</b>
                       <Situacao feito={!podeDeslocar(partida)} limitado={limitado} />
@@ -176,10 +170,10 @@ export function Painel() {
                       <b className="inline-block min-w-23 font-medium text-muted">Mover</b>
                       <Situacao feito={!podeMover(partida)} limitado={limitado} />
                     </div>
-                  </>
+                  </div>
                 )}
               </div>
-              <div className="mt-2.5 flex">
+              <div className="mt-2.5 flex" data-ajuda="turno">
                 {partida.fase === "rolar" ? (
                   <Botao
                     primario
@@ -203,13 +197,15 @@ export function Painel() {
           {erro && <p className="mt-2 text-[12.5px] text-[#e57a6e]">{erro}</p>}
 
           <Titulo>Portais</Titulo>
-          <Portais partida={partida} />
+          <div data-ajuda="portais">
+            <Portais partida={partida} />
+          </div>
           <p className="mt-1.5 text-[12px] text-muted">
             {partida.baralhoDeItens.length} itens ainda por aparecer · {partida.ecos.length} ecos
           </p>
 
           <Titulo>Itens</Titulo>
-          <ul className="text-[13px] leading-6">
+          <ul className="text-[13px] leading-6" data-ajuda="itens">
             {partida.jogadores.map((j, i) => (
               <li key={j.id} className="flex items-center gap-2">
                 <span
@@ -289,10 +285,45 @@ export function Painel() {
             </li>
             <li>Casas destacadas são alcançáveis; clique para mover o peão.</li>
             <li>Peças com paredes escuras são fixas.</li>
+            <li>
+              Em dúvida? Clique em <b>?</b> (ou tecla H) e depois em qualquer peça, seta, portal,
+              peão ou parte deste painel.
+            </li>
           </ul>
+          <div className="mt-2.5 flex gap-2">
+            <Botao data-sem-ajuda onClick={() => abrir("regras")}>
+              📖 Regras
+            </Botao>
+            <Botao data-sem-ajuda onClick={() => abrir("pecas")}>
+              🧩 Peças e dados
+            </Botao>
+          </div>
+          <div className="mt-2 flex">
+            <Botao data-sem-ajuda onClick={reativarDicas}>
+              Mostrar as dicas de novo
+            </Botao>
+          </div>
         </div>
       )}
+      {janela === "regras" && (
+        <GuiaDeRegras parametros={partida.parametros} onFechar={() => abrir(null)} />
+      )}
+      {janela === "pecas" && <Galeria onFechar={() => abrir(null)} />}
     </aside>
+  );
+}
+
+function BotaoDoCabecalho(props: { dica: string; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      data-sem-ajuda
+      className="cursor-pointer rounded-md border border-[#454c57] bg-[#343a44] px-1.5 py-0.5 text-sm hover:bg-[#3e4550]"
+      title={props.dica}
+      aria-label={props.dica}
+      onClick={props.onClick}
+    >
+      {props.children}
+    </button>
   );
 }
 

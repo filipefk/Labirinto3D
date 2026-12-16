@@ -25,6 +25,7 @@ import {
   type ModeloDoPortal,
   trocarIconeDoItem,
 } from "./marcadores";
+import type { AlvoNaCena } from "./ajuda";
 import { criarPersonagem, type Membros, posarPersonagem } from "./personagens";
 import { criarTextura } from "./texturas";
 
@@ -45,6 +46,8 @@ export interface AoInteragir {
   aoMover(destino: Posicao): void;
   /** Gira a peça extra no sentido horário. */
   aoGirar(): void;
+  /** Clique no modo ajuda: o que foi clicado (`null` fora de tudo) e onde, na janela. */
+  aoInspecionar(alvo: AlvoNaCena | null, x: number, y: number): void;
 }
 
 const PASSO = 1.04;
@@ -113,6 +116,17 @@ interface Tween {
   fim: () => void;
 }
 
+/** Marca o objeto e os filhos com o que ele é, para o modo ajuda (o filho mais fundo vence). */
+function marcarAjuda(obj: THREE.Object3D, alvo: AlvoNaCena): void {
+  obj.traverse((o) => (o.userData.ajuda = alvo));
+}
+
+/** O raio acerta objetos ocultos: só conta o que está visível com todos os pais. */
+function visivel(obj: THREE.Object3D): boolean {
+  for (let o: THREE.Object3D | null = obj; o; o = o.parent) if (!o.visible) return false;
+  return true;
+}
+
 const esperar = (ms: number) => new Promise<void>((fim) => setTimeout(fim, ms));
 
 const facilitar = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
@@ -141,6 +155,7 @@ export class CenaTabuleiro {
   private setaSobre: Seta | null = null;
   private pecaSobre: number | null = null;
   private animando = false;
+  private modoAjuda = false;
   private apertou: [number, number] | null = null;
 
   constructor(
@@ -279,12 +294,13 @@ export class CenaTabuleiro {
     );
     this.criarPeca(estado.pecaExtra).position.copy(LUGAR_DA_EXTRA);
     estado.jogadores.forEach((j, i) => {
-      const g = this.criarPeao(i, estado.jogadores.length > 1);
+      const g = this.criarPeao(i, j.id, estado.jogadores.length > 1);
       this.peoes.set(j.id, g);
       g.position.copy(this.posDoPeao(estado, j.id, j.posicao));
     });
     for (const eco of estado.ecos) {
       const g = criarEco(eco.item);
+      marcarAjuda(g, { tipo: "eco", item: eco.item });
       g.position.copy(posDaCasa(eco.posicao.linha, eco.posicao.coluna, PISO));
       this.ecos.set(eco.item, g);
       this.cena.add(g);
@@ -293,10 +309,22 @@ export class CenaTabuleiro {
       const modelo = criarPortal(p.cor, p.item);
       modelo.grupo.position.copy(posDaCasa(p.posicao.linha, p.posicao.coluna, PISO));
       modelo.goblin.visible = p.goblin;
+      marcarAjuda(modelo.grupo, { tipo: "portal", cor: p.cor });
+      marcarAjuda(modelo.goblin, { tipo: "goblin", cor: p.cor });
       this.portais.set(p.cor, modelo);
       this.cena.add(modelo.grupo);
     }
     this.atualizarDestaques();
+  }
+
+  /** No modo ajuda os cliques só explicam o que foi apontado, sem jogar. */
+  definirModoAjuda(ativo: boolean): void {
+    this.modoAjuda = ativo;
+    this.renderer.domElement.style.cursor = "";
+    if (ativo) {
+      this.pecaSobre = null;
+      this.atualizarDestaques();
+    }
   }
 
   definirInterativo(interacao: Interacao): void {
@@ -542,9 +570,10 @@ export class CenaTabuleiro {
     return g;
   }
 
-  private criarPeao(indice: number, varios: boolean): THREE.Group {
+  private criarPeao(indice: number, jogador: string, varios: boolean): THREE.Group {
     const cor = CORES_DOS_PEOES[indice % CORES_DOS_PEOES.length]!;
     const { grupo, membros } = criarPersonagem(indice, cor);
+    marcarAjuda(grupo, { tipo: "peao", jogador });
     this.personagens.set(grupo, membros);
     if (varios) grupo.scale.setScalar(0.85);
     this.cena.add(grupo);
@@ -649,6 +678,25 @@ export class CenaTabuleiro {
     return (hit?.object.userData ?? {}) as { seta?: Seta; pecaId?: number };
   }
 
+  /** O que está sob o ponteiro no modo ajuda: o objeto visível mais próximo. */
+  private inspecionado(e: PointerEvent): AlvoNaCena | null {
+    this.apontado(e);
+    const alvos = [
+      ...this.setas.map((s) => s.obj),
+      ...this.pecas.values(),
+      ...this.peoes.values(),
+      ...this.ecos.values(),
+      ...[...this.portais.values()].map((p) => p.grupo),
+    ];
+    const hit = this.raio.intersectObjects(alvos, true).find((h) => visivel(h.object));
+    if (!hit) return null;
+    const u = hit.object.userData as { ajuda?: AlvoNaCena; seta?: Seta; pecaId?: number };
+    if (u.ajuda) return u.ajuda;
+    if (u.seta) return { tipo: "seta", lado: u.seta.lado, indice: u.seta.indice };
+    if (u.pecaId !== undefined) return { tipo: "peca", id: u.pecaId };
+    return null;
+  }
+
   private mirar(seta: Seta | null): void {
     if (seta === this.setaSobre || !this.estado) return;
     this.setaSobre = seta;
@@ -668,7 +716,12 @@ export class CenaTabuleiro {
   }
 
   private readonly aoMoverPonteiro = (e: PointerEvent) => {
-    if (this.animando || !this.estado) return;
+    if (!this.estado) return;
+    if (this.modoAjuda) {
+      this.renderer.domElement.style.cursor = this.inspecionado(e) ? "help" : "";
+      return;
+    }
+    if (this.animando) return;
     const u = this.apontado(e);
     // A peça extra fica na última seta apontada; só muda ao apontar outra seta.
     if (u.seta && this.interacao.podeDeslocar) this.mirar(u.seta);
@@ -687,6 +740,11 @@ export class CenaTabuleiro {
     const a = this.apertou;
     this.apertou = null;
     if (!a || Math.hypot(e.clientX - a[0], e.clientY - a[1]) > 5) return;
+    if (this.modoAjuda && this.estado) {
+      if (e.button === 0)
+        this.aoInteragir.aoInspecionar(this.inspecionado(e), e.clientX, e.clientY);
+      return;
+    }
     if (this.animando || !this.estado) return;
     const u = this.apontado(e);
     if (e.button === 2) {
