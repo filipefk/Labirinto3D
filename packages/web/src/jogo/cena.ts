@@ -34,6 +34,8 @@ export interface Interacao {
 export interface AoInteragir {
   aoDeslocar(lado: Lado, indice: number): void;
   aoMover(destino: Posicao): void;
+  /** Gira a peça extra no sentido horário. */
+  aoGirar(): void;
 }
 
 const PASSO = 1.04;
@@ -214,6 +216,7 @@ export class CenaTabuleiro {
     el.addEventListener("pointermove", this.aoMoverPonteiro);
     el.addEventListener("pointerdown", this.aoApertar);
     el.addEventListener("pointerup", this.aoSoltar);
+    el.addEventListener("contextmenu", (e) => e.preventDefault());
     this.observador = new ResizeObserver(() => this.ajustarVista());
     this.observador.observe(host);
     this.ajustarVista();
@@ -443,7 +446,8 @@ export class CenaTabuleiro {
   }
 
   private criarSetas(): void {
-    const cone = new THREE.ConeGeometry(0.2, 0.38, 3);
+    // Pirâmide de base triangular deitada, face chata para baixo, apontando para -Z.
+    const cone = new THREE.ConeGeometry(0.2, 0.38, 3).rotateX(-Math.PI / 2).scale(1, 0.35, 1);
     const alvo = new THREE.BoxGeometry(0.9, 0.2, 0.9);
     const invisivel = new THREE.MeshBasicMaterial({
       transparent: true,
@@ -452,13 +456,13 @@ export class CenaTabuleiro {
     });
     const fora = TAMANHO;
     for (const i of ENTRADAS) {
-      const defs: [Lado, Posicao, number, number][] = [
-        ["cima", { linha: -1, coluna: i }, Math.PI / 2, 0],
-        ["baixo", { linha: fora, coluna: i }, -Math.PI / 2, 0],
-        ["esquerda", { linha: i, coluna: -1 }, 0, -Math.PI / 2],
-        ["direita", { linha: i, coluna: fora }, 0, Math.PI / 2],
+      const defs: [Lado, Posicao, number][] = [
+        ["cima", { linha: -1, coluna: i }, Math.PI],
+        ["baixo", { linha: fora, coluna: i }, 0],
+        ["esquerda", { linha: i, coluna: -1 }, -Math.PI / 2],
+        ["direita", { linha: i, coluna: fora }, Math.PI / 2],
       ];
-      for (const [lado, casa, rx, rz] of defs) {
+      for (const [lado, casa, ry] of defs) {
         const g = new THREE.Group();
         g.position.copy(posDaCasa(casa.linha, casa.coluna, ALTURA_DA_SETA));
         const mat = new THREE.MeshStandardMaterial({
@@ -469,8 +473,7 @@ export class CenaTabuleiro {
           transparent: true,
         });
         const seta = new THREE.Mesh(cone, mat);
-        seta.rotation.set(rx, 0, rz);
-        seta.scale.set(1, 1, 0.35);
+        seta.rotation.y = ry;
         seta.castShadow = true;
         g.add(seta, new THREE.Mesh(alvo, invisivel));
         const s: Seta = { lado, indice: i, casa, obj: g, mat };
@@ -580,6 +583,14 @@ export class CenaTabuleiro {
     if (!a || Math.hypot(e.clientX - a[0], e.clientY - a[1]) > 5) return;
     if (this.animando || !this.estado) return;
     const u = this.apontado(e);
+    if (e.button === 2) {
+      // Botão direito sobre a peça extra: gira no sentido horário.
+      if (u.pecaId === this.estado.pecaExtra.id && this.interacao.podeDeslocar) {
+        this.aoInteragir.aoGirar();
+      }
+      return;
+    }
+    if (e.button !== 0) return;
     if (this.extraNaSeta(u.pecaId)) {
       const s = this.setaSobre!;
       this.aoInteragir.aoDeslocar(s.lado, s.indice);

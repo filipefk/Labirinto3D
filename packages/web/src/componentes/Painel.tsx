@@ -144,7 +144,7 @@ export function Painel() {
             <li>Arraste para girar a câmera; roda do mouse para zoom.</li>
             <li>
               Passe o mouse numa seta dourada: a peça extra vai até ali e fica. Clique na peça para
-              deslocar; clique fora do labirinto para recolhê-la.
+              deslocar; botão direito na peça a gira; clique fora do labirinto para recolhê-la.
             </li>
             <li>Casas destacadas são alcançáveis; clique para mover o peão.</li>
             <li>Peças com paredes escuras são fixas.</li>

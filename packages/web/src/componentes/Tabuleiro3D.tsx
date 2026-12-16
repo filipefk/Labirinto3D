@@ -25,6 +25,7 @@ export function Tabuleiro3D() {
     const cena = new CenaTabuleiro(host.current!, {
       aoDeslocar: (lado, indice) => jogo().despachar({ tipo: "deslocar", lado, indice }),
       aoMover: (destino) => jogo().despachar({ tipo: "mover", destino }),
+      aoGirar: () => jogo().despachar({ tipo: "girarPecaExtra", sentido: 1 }),
     });
     let ativo = true;
     let tocando = false;

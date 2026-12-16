@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" shape-rendering="crispEdges">
+<rect width="64" height="64" fill="#e2c597"/>
+<g fill="#111111">
+<rect x="0" y="0" width="4" height="4"/>
+<rect x="15" y="0" width="4" height="4"/>
+<rect x="30" y="0" width="4" height="4"/>
+<rect x="45" y="0" width="4" height="4"/>
+<rect x="60" y="0" width="4" height="4"/>
+<rect x="0" y="15" width="4" height="4"/>
+<rect x="15" y="15" width="4" height="4"/>
+<rect x="30" y="15" width="4" height="4"/>
+<rect x="45" y="15" width="4" height="4"/>
+<rect x="60" y="15" width="4" height="4"/>
+<rect x="0" y="30" width="4" height="4"/>
+<rect x="15" y="30" width="4" height="4"/>
+<rect x="30" y="30" width="4" height="4"/>
+<rect x="45" y="30" width="4" height="4"/>
+<rect x="60" y="30" width="4" height="4"/>
+<rect x="0" y="45" width="4" height="4"/>
+<rect x="15" y="45" width="4" height="4"/>
+<rect x="30" y="45" width="4" height="4"/>
+<rect x="45" y="45" width="4" height="4"/>
+<rect x="60" y="45" width="4" height="4"/>
+<rect x="0" y="60" width="4" height="4"/>
+<rect x="15" y="60" width="4" height="4"/>
+<rect x="30" y="60" width="4" height="4"/>
+<rect x="45" y="60" width="4" height="4"/>
+<rect x="60" y="60" width="4" height="4"/>
+<rect x="4" y="0" width="11" height="4"/>
+<rect x="19" y="0" width="11" height="4"/>
+<rect x="34" y="0" width="11" height="4"/>
+<rect x="49" y="0" width="11" height="4"/>
+<rect x="34" y="15" width="11" height="4"/>
+<rect x="49" y="30" width="11" height="4"/>
+<rect x="4" y="45" width="11" height="4"/>
+<rect x="19" y="45" width="11" height="4"/>
+<rect x="49" y="45" width="11" height="4"/>
+<rect x="4" y="60" width="11" height="4"/>
+<rect x="19" y="60" width="11" height="4"/>
+<rect x="34" y="60" width="11" height="4"/>
+<rect x="49" y="60" width="11" height="4"/>
+<rect x="15" y="4" width="4" height="11"/>
+<rect x="60" y="4" width="4" height="11"/>
+<rect x="0" y="19" width="4" height="11"/>
+<rect x="15" y="19" width="4" height="11"/>
+<rect x="30" y="19" width="4" height="11"/>
+<rect x="60" y="19" width="4" height="11"/>
+<rect x="0" y="34" width="4" height="11"/>
+<rect x="30" y="34" width="4" height="11"/>
+<rect x="60" y="34" width="4" height="11"/>
+<rect x="0" y="49" width="4" height="11"/>
+</g></svg>
