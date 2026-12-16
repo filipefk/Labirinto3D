@@ -1,0 +1,18 @@
+@import "tailwindcss";
+
+@theme {
+  --color-accent: #e9b24c;
+  --color-txt: #e8e4da;
+  --color-muted: #9aa1ab;
+  --font-sans: system-ui, "Segoe UI", sans-serif;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #14171c;
+  color: var(--color-txt);
+}
