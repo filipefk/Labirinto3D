@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import {
   ABERTURAS_DA_FORMA,
+  type CorPortal,
   ENTRADAS,
   type EstadoPartida,
   type Evento,
@@ -17,6 +18,13 @@ import {
   SUL,
   TAMANHO,
 } from "@labirinto/engine";
+import {
+  criarEco,
+  criarIconeDoItem,
+  criarPortal,
+  type ModeloDoPortal,
+  trocarIconeDoItem,
+} from "./marcadores";
 import { criarPersonagem, type Membros, posarPersonagem } from "./personagens";
 import { criarTextura } from "./texturas";
 
@@ -105,6 +113,8 @@ interface Tween {
   fim: () => void;
 }
 
+const esperar = (ms: number) => new Promise<void>((fim) => setTimeout(fim, ms));
+
 const facilitar = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
 
 export class CenaTabuleiro {
@@ -117,6 +127,8 @@ export class CenaTabuleiro {
   private readonly pecas = new Map<number, THREE.Group>();
   private readonly peoes = new Map<string, THREE.Group>();
   private readonly personagens = new Map<THREE.Object3D, Membros>();
+  private readonly portais = new Map<CorPortal, ModeloDoPortal>();
+  private readonly ecos = new Map<number, THREE.Group>();
   private readonly setas: Seta[] = [];
   private readonly tweens = new Map<THREE.Object3D, Tween>();
   private readonly raio = new THREE.Raycaster();
@@ -253,8 +265,12 @@ export class CenaTabuleiro {
   montar(estado: EstadoPartida): void {
     for (const g of this.pecas.values()) this.cena.remove(g);
     for (const g of this.peoes.values()) this.cena.remove(g);
+    for (const p of this.portais.values()) this.cena.remove(p.grupo);
+    for (const g of this.ecos.values()) this.cena.remove(g);
     this.pecas.clear();
     this.peoes.clear();
+    this.portais.clear();
+    this.ecos.clear();
     this.personagens.clear();
     this.tweens.clear();
     this.estado = estado;
@@ -267,6 +283,19 @@ export class CenaTabuleiro {
       this.peoes.set(j.id, g);
       g.position.copy(this.posDoPeao(estado, j.id, j.posicao));
     });
+    for (const eco of estado.ecos) {
+      const g = criarEco(eco.item);
+      g.position.copy(posDaCasa(eco.posicao.linha, eco.posicao.coluna, PISO));
+      this.ecos.set(eco.item, g);
+      this.cena.add(g);
+    }
+    for (const p of estado.portais) {
+      const modelo = criarPortal(p.cor, p.item);
+      modelo.grupo.position.copy(posDaCasa(p.posicao.linha, p.posicao.coluna, PISO));
+      modelo.goblin.visible = p.goblin;
+      this.portais.set(p.cor, modelo);
+      this.cena.add(modelo.grupo);
+    }
     this.atualizarDestaques();
   }
 
@@ -332,6 +361,14 @@ export class CenaTabuleiro {
             : this.posDoPeao(novo, p.jogador, p.para);
           passos.push(this.mover(obj, alvo, obj.rotation.y, 380));
         }
+        const objDoMarcador = (m: (typeof ev.marcadores)[number]["marcador"]) =>
+          m.tipo === "eco" ? this.ecos.get(m.item) : this.portais.get(m.cor)?.grupo;
+        for (const m of ev.marcadores) {
+          const obj = objDoMarcador(m.marcador);
+          if (!obj) continue;
+          const casa = m.deuVolta ? saida : m.para;
+          passos.push(this.mover(obj, posDaCasa(casa.linha, casa.coluna, PISO), 0, 380));
+        }
         await Promise.all(passos);
 
         const finais = [
@@ -349,6 +386,11 @@ export class CenaTabuleiro {
             this.mover(obj, this.posDoPeao(novo, p.jogador, p.para), obj.rotation.y, 600, 1.6),
           );
         }
+        for (const m of ev.marcadores.filter((x) => x.deuVolta)) {
+          const obj = objDoMarcador(m.marcador);
+          if (obj)
+            finais.push(this.mover(obj, posDaCasa(m.para.linha, m.para.coluna, PISO), 0, 600, 1.6));
+        }
         await Promise.all(finais);
         break;
       }
@@ -361,7 +403,78 @@ export class CenaTabuleiro {
         }
         break;
       }
+      case "dadoRolado":
+        await esperar(450);
+        break;
+      case "cartaRevelada":
+      case "acaoExtra":
+        await esperar(500);
+        break;
+      case "goblinApareceu": {
+        const goblin = this.portais.get(ev.cor)?.goblin;
+        if (!goblin) break;
+        goblin.visible = true;
+        goblin.position.y = 0.9;
+        await this.mover(goblin, new THREE.Vector3(0, 0, 0.2), 0, 420);
+        break;
+      }
+      case "itemColetado": {
+        const modelo = this.portais.get(ev.cor);
+        if (!modelo) break;
+        // O ícone sobe e some; quem levou: o peão (para cima) ou o goblin (que sai pulando).
+        const voando = criarIconeDoItem(ev.item, 0.34);
+        modelo.icone.getWorldPosition(voando.position);
+        modelo.icone.visible = false;
+        this.cena.add(voando);
+        const passos = [this.mover(voando, voando.position.clone().setY(2.4), 0, 650)];
+        if (modelo.goblin.visible) {
+          const g = modelo.goblin;
+          passos.push(
+            this.mover(
+              g,
+              new THREE.Vector3(0, 0, ev.por.tipo === "goblin" ? 1.2 : -1.2),
+              Math.PI,
+              550,
+              0.7,
+            ),
+          );
+        }
+        await Promise.all(passos);
+        this.cena.remove(voando);
+        modelo.goblin.visible = false;
+        modelo.goblin.position.set(0, 0, 0.2);
+        modelo.goblin.rotation.y = 0;
+        break;
+      }
+      case "portalAbriu": {
+        const modelo = this.portais.get(ev.cor);
+        if (!modelo) break;
+        trocarIconeDoItem(modelo.icone, ev.item);
+        const eco = this.ecos.get(ev.item);
+        await this.mover(
+          modelo.grupo,
+          posDaCasa(ev.posicao.linha, ev.posicao.coluna, PISO),
+          0,
+          650,
+          1.2,
+        );
+        if (eco) {
+          this.cena.remove(eco);
+          this.ecos.delete(ev.item);
+        }
+        modelo.icone.visible = true;
+        break;
+      }
+      case "portalFechou": {
+        const modelo = this.portais.get(ev.cor);
+        if (!modelo) break;
+        await this.mover(modelo.grupo, modelo.grupo.position.clone().setY(-0.6), 0, 500);
+        this.cena.remove(modelo.grupo);
+        this.portais.delete(ev.cor);
+        break;
+      }
       case "turnoEncerrado":
+      case "partidaEncerrada":
         break;
     }
   }
@@ -643,6 +756,9 @@ export class CenaTabuleiro {
         this.tweens.delete(obj);
         tw.fim();
       }
+    }
+    for (const [cor, m] of this.portais) {
+      m.icone.position.y = 0.8 + Math.sin(agora / 420 + cor.length) * 0.05;
     }
     for (const [obj, membros] of this.personagens) {
       posarPersonagem(membros, agora, this.tweens.get(obj)?.andar === true);

@@ -1,8 +1,7 @@
-import { type Acao, type Evento, type PeaoDeslocado } from "./acoes.js";
+import type { Acao } from "./acoes.js";
 import { caminhoAte } from "./alcance.js";
 import {
   type EstadoPartida,
-  type Jogador,
   type JogadorId,
   jogadorDaVez,
   type Lado,
@@ -10,14 +9,14 @@ import {
   podeMover,
   type Posicao,
 } from "./estado.js";
-import { ENTRADAS, normalizarRotacao, type Peca, TAMANHO } from "./pecas.js";
+import { coletarAoParar, deslocarFileira, LADOS, type Rascunho, rolarDado } from "./expedicao.js";
+import { ENTRADAS, normalizarRotacao, TAMANHO } from "./pecas.js";
+import { sorteadorDe } from "./rng.js";
 
 export type Resultado =
-  | { readonly ok: true; readonly estado: EstadoPartida; readonly eventos: readonly Evento[] }
+  | { readonly ok: true; readonly estado: EstadoPartida; readonly eventos: Rascunho["eventos"] }
   | { readonly ok: false; readonly erro: string };
 
-const falha = (erro: string): Resultado => ({ ok: false, erro });
-const LADOS: readonly Lado[] = ["cima", "baixo", "esquerda", "direita"];
 const ULTIMA = TAMANHO - 1;
 
 /**
@@ -25,77 +24,63 @@ const ULTIMA = TAMANHO - 1;
  * sem garantia de formato, por isso cada campo é conferido aqui.
  */
 export function aplicarAcao(estado: EstadoPartida, jogador: JogadorId, acao: Acao): Resultado {
+  if (estado.fase === "fim") return falha("A partida acabou.");
   if (jogadorDaVez(estado).id !== jogador) return falha("Não é a sua vez.");
-  switch (acao.tipo) {
+  const sorteador = sorteadorDe(estado.semente);
+  const r: Rascunho = { estado, eventos: [], rng: sorteador.rng };
+  const erro = executar(r, acao);
+  if (erro) return falha(erro);
+  return { ok: true, estado: { ...r.estado, semente: sorteador.semente() }, eventos: r.eventos };
+}
+
+const falha = (erro: string): Resultado => ({ ok: false, erro });
+
+/** Executa a ação no rascunho; devolve a mensagem de erro quando ela não vale. */
+function executar(r: Rascunho, acao: Acao): string | null {
+  switch (acao?.tipo) {
+    case "rolarDado":
+      if (r.estado.fase !== "rolar") return "O dado já foi lançado neste turno.";
+      rolarDado(r);
+      return null;
     case "girarPecaExtra":
-      return girar(estado, acao.sentido);
+      return girar(r, acao.sentido);
     case "deslocar":
-      return deslocar(estado, acao.lado, acao.indice);
+      return deslocar(r, acao.lado, acao.indice);
     case "mover":
-      return mover(estado, acao.destino);
+      return mover(r, acao.destino);
     case "encerrarTurno":
-      return encerrarTurno(estado);
+      return encerrarTurno(r);
     default:
-      return falha("Ação desconhecida.");
+      return "Ação desconhecida.";
   }
 }
 
-function girar(estado: EstadoPartida, sentido: unknown): Resultado {
-  if (sentido !== 1 && sentido !== -1) return falha("Sentido inválido.");
-  const rotacao = normalizarRotacao(estado.pecaExtra.rotacao + sentido);
-  return {
-    ok: true,
-    estado: { ...estado, pecaExtra: { ...estado.pecaExtra, rotacao } },
-    eventos: [{ tipo: "pecaExtraGirada", rotacao }],
-  };
+function girar(r: Rascunho, sentido: unknown): string | null {
+  if (sentido !== 1 && sentido !== -1) return "Sentido inválido.";
+  const e = r.estado;
+  const rotacao = normalizarRotacao(e.pecaExtra.rotacao + sentido);
+  r.estado = { ...e, pecaExtra: { ...e.pecaExtra, rotacao } };
+  r.eventos.push({ tipo: "pecaExtraGirada", rotacao });
+  return null;
 }
 
-function deslocar(estado: EstadoPartida, lado: unknown, indice: unknown): Resultado {
-  if (!LADOS.includes(lado as Lado)) return falha("Lado inválido.");
-  if (typeof indice !== "number" || !ENTRADAS.includes(indice)) return falha("Fileira fixa.");
-  if (!podeDeslocar(estado)) return falha("O deslocamento deste turno já foi feito.");
-
-  const grade = estado.tabuleiro.map((l) => [...l]);
-  const inserida = estado.pecaExtra;
-  const vertical = lado === "cima" || lado === "baixo";
-  // Casas da fileira na ordem em que a peça empurra: a primeira recebe a peça extra.
-  const casas: Posicao[] = Array.from({ length: TAMANHO }, (_, i) => {
-    const passo = lado === "cima" || lado === "esquerda" ? i : ULTIMA - i;
-    return vertical ? { linha: passo, coluna: indice } : { linha: indice, coluna: passo };
-  });
-  const pecaDe = (p: Posicao) => grade[p.linha]![p.coluna]!;
-  const fila: Peca[] = casas.map(pecaDe);
-  const saiu = fila.pop()!;
-  fila.unshift(inserida);
-  casas.forEach((p, i) => (grade[p.linha]![p.coluna] = fila[i]!));
-
-  const peoes: PeaoDeslocado[] = [];
-  const jogadores: Jogador[] = estado.jogadores.map((j) => {
-    const i = casas.findIndex((p) => p.linha === j.posicao.linha && p.coluna === j.posicao.coluna);
-    if (i < 0) return j;
-    const deuVolta = i === ULTIMA;
-    const para = casas[deuVolta ? 0 : i + 1]!;
-    peoes.push({ jogador: j.id, para, deuVolta });
-    return { ...j, posicao: para };
-  });
-
-  return {
-    ok: true,
-    estado: { ...estado, tabuleiro: grade, pecaExtra: saiu, jogadores, deslocou: true },
-    eventos: [
-      {
-        tipo: "deslocado",
-        lado: lado as Lado,
-        indice,
-        pecaInserida: inserida.id,
-        pecaQueSaiu: saiu.id,
-        peoes,
-      },
-    ],
+function deslocar(r: Rascunho, lado: unknown, indice: unknown): string | null {
+  if (!LADOS.includes(lado as Lado)) return "Lado inválido.";
+  if (typeof indice !== "number" || !ENTRADAS.includes(indice)) return "Fileira fixa.";
+  if (r.estado.fase === "rolar") return "Role o dado do labirinto primeiro.";
+  if (!podeDeslocar(r.estado)) return "O deslocamento deste turno já foi feito.";
+  const e = r.estado;
+  const gastaExtra = e.parametros.limitarAcoes && e.deslocou;
+  deslocarFileira(r, lado as Lado, indice, false);
+  r.estado = {
+    ...r.estado,
+    deslocou: true,
+    deslocamentosExtras: e.deslocamentosExtras - (gastaExtra ? 1 : 0),
   };
+  return null;
 }
 
-function mover(estado: EstadoPartida, destino: unknown): Resultado {
+function mover(r: Rascunho, destino: unknown): string | null {
   const d = destino as Partial<Posicao> | null;
   if (
     !d ||
@@ -106,27 +91,43 @@ function mover(estado: EstadoPartida, destino: unknown): Resultado {
     d.coluna! < 0 ||
     d.coluna! > ULTIMA
   ) {
-    return falha("Destino inválido.");
+    return "Destino inválido.";
   }
-  if (!podeMover(estado)) return falha("O movimento deste turno já foi feito.");
+  if (r.estado.fase === "rolar") return "Role o dado do labirinto primeiro.";
+  if (!podeMover(r.estado)) return "O movimento deste turno já foi feito.";
+  const e = r.estado;
   const alvo: Posicao = { linha: d.linha!, coluna: d.coluna! };
-  const quem = jogadorDaVez(estado);
-  const caminho = caminhoAte(estado, quem.posicao, alvo);
-  if (!caminho || caminho.length === 0) return falha("Não há caminho até essa casa.");
-  const jogadores = estado.jogadores.map((j) => (j.id === quem.id ? { ...j, posicao: alvo } : j));
-  return {
-    ok: true,
-    estado: { ...estado, jogadores, moveu: true },
-    eventos: [{ tipo: "movido", jogador: quem.id, caminho }],
+  const quem = jogadorDaVez(e);
+  const caminho = caminhoAte(e, quem.posicao, alvo);
+  if (!caminho || caminho.length === 0) return "Não há caminho até essa casa.";
+  const gastaExtra = e.parametros.limitarAcoes && e.moveu;
+  r.estado = {
+    ...e,
+    jogadores: e.jogadores.map((j) => (j.id === quem.id ? { ...j, posicao: alvo } : j)),
+    moveu: true,
+    movimentosExtras: e.movimentosExtras - (gastaExtra ? 1 : 0),
   };
+  r.eventos.push({ tipo: "movido", jogador: quem.id, caminho });
+  coletarAoParar(r, quem.id, alvo);
+  return null;
 }
 
-function encerrarTurno(estado: EstadoPartida): Resultado {
-  const vez = (estado.vez + 1) % estado.jogadores.length;
-  const turno = estado.turno + 1;
-  return {
-    ok: true,
-    estado: { ...estado, vez, turno, deslocou: false, moveu: false },
-    eventos: [{ tipo: "turnoEncerrado", vez, turno }],
+function encerrarTurno(r: Rascunho): string | null {
+  const e = r.estado;
+  if (e.fase === "rolar") return "Role o dado do labirinto antes de encerrar o turno.";
+  const vez = (e.vez + 1) % e.jogadores.length;
+  const turno = e.turno + 1;
+  r.estado = {
+    ...e,
+    vez,
+    turno,
+    fase: "rolar",
+    dado: null,
+    deslocou: false,
+    moveu: false,
+    deslocamentosExtras: 0,
+    movimentosExtras: 0,
   };
+  r.eventos.push({ tipo: "turnoEncerrado", vez, turno });
+  return null;
 }

@@ -14,8 +14,11 @@ import {
   TAMANHO,
 } from "../src/index.js";
 
-const partida = (jogadores = ["a"], semente = 1) =>
-  criarPartida({ jogadores }, rngComSemente(semente));
+/** Partida já na fase de ações, para testar deslocamento e movimento sem o dado. */
+const partida = (jogadores = ["a"], semente = 1): EstadoPartida => ({
+  ...criarPartida({ jogadores }, rngComSemente(semente)),
+  fase: "acoes",
+});
 
 function aplicar(estado: EstadoPartida, acao: Acao, jogador = "a"): EstadoPartida {
   const r = aplicarAcao(estado, jogador, acao);
@@ -92,7 +95,7 @@ describe("deslocamento", () => {
 
   it("leva o peão junto e dá a volta quando ele sai pela borda", () => {
     let e = partida();
-    e = { ...e, jogadores: [{ id: "a", posicao: { linha: 3, coluna: 6 } }] };
+    e = { ...e, jogadores: [{ id: "a", posicao: { linha: 3, coluna: 6 }, itens: [] }] };
     const d = aplicarAcao(e, "a", { tipo: "deslocar", lado: "esquerda", indice: 3 });
     assert.ok(d.ok);
     assert.deepEqual(d.estado.jogadores[0]!.posicao, { linha: 3, coluna: 0 });
@@ -129,7 +132,7 @@ describe("movimento", () => {
       { jogadores: ["a"], parametros: { limitarAcoes: false } },
       rngComSemente(1),
     );
-    const e = { ...base, tabuleiro: tabuleiroDe(1) };
+    const e: EstadoPartida = { ...base, fase: "acoes", tabuleiro: tabuleiroDe(1) };
     const m = aplicar(aplicar(e, { tipo: "mover", destino: { linha: 0, coluna: 4 } }), {
       tipo: "mover",
       destino: { linha: 0, coluna: 2 },
@@ -146,5 +149,6 @@ describe("turno", () => {
     assert.equal(e.vez, 1);
     assert.equal(e.turno, 2);
     assert.equal(e.deslocou, false);
+    assert.equal(e.fase, "rolar");
   });
 });

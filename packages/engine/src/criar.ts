@@ -12,6 +12,7 @@ import {
   PECAS_MOVEIS,
   TAMANHO,
 } from "./pecas.js";
+import { CARTAS_DE_EVENTO, CASAS_DOS_ECOS, CORES_DOS_PORTAIS, ITENS } from "./itens.js";
 import { embaralhar, inteiroAte, type Rng } from "./rng.js";
 
 /** Cantos de partida, na ordem dos jogadores. */
@@ -57,14 +58,40 @@ export function criarPartida(opcoes: OpcoesDaPartida, rng: Rng): EstadoPartida {
     for (let c = 0; c < TAMANHO; c++) linha[c] ??= saco.pop()!;
   }
 
+  // Um eco por item, em casas sorteadas; os 4 primeiros itens do baralho abrem os portais
+  // no lugar dos seus ecos.
+  const casas = embaralhar(CASAS_DOS_ECOS, rng);
+  const ecos = ITENS.map((item, i) => ({ item: item.id, posicao: casas[i]! }));
+  const baralho = embaralhar(
+    ITENS.map((i) => i.id),
+    rng,
+  );
+  const abertos = baralho.splice(0, CORES_DOS_PORTAIS.length);
+  const portais = CORES_DOS_PORTAIS.map((cor, i) => ({
+    cor,
+    item: abertos[i]!,
+    posicao: ecos.find((e) => e.item === abertos[i])!.posicao,
+    goblin: false,
+  }));
+
   return {
     tabuleiro: grade as Peca[][],
     pecaExtra: saco.pop()!,
-    jogadores: jogadores.map((id, i) => ({ id, posicao: CANTOS[i]! })),
+    jogadores: jogadores.map((id, i) => ({ id, posicao: CANTOS[i]!, itens: [] })),
     vez: 0,
     turno: 1,
+    fase: "rolar",
     deslocou: false,
     moveu: false,
+    deslocamentosExtras: 0,
+    movimentosExtras: 0,
+    dado: null,
+    ecos: ecos.filter((e) => !abertos.includes(e.item)),
+    portais,
+    baralhoDeItens: baralho,
+    baralhoDeEventos: embaralhar(CARTAS_DE_EVENTO, rng),
+    itensDosGoblins: [],
+    semente: Math.floor(rng() * 2 ** 32),
     parametros: { ...PARAMETROS_PADRAO, ...opcoes.parametros },
   };
 }

@@ -11,6 +11,9 @@ import {
   rngComSemente,
 } from "@labirinto/engine";
 import type { Lance } from "./cena";
+import { descreverEvento } from "./descrever";
+
+const TAMANHO_DO_REGISTRO = 8;
 
 export interface OpcoesDeJogo {
   readonly jogadores: number;
@@ -26,6 +29,8 @@ interface EstadoDoJogo {
   readonly lances: readonly Lance[];
   readonly animando: boolean;
   readonly erro: string | null;
+  /** Últimos acontecimentos da partida, o mais recente por último. */
+  readonly registro: readonly string[];
   novaPartida: (opcoes?: Partial<OpcoesDeJogo>) => void;
   despachar: (acao: Acao) => void;
   /** A cena chama ao terminar de animar os lances recebidos. */
@@ -53,16 +58,24 @@ export const useJogo = create<EstadoDoJogo>()((set, get) => ({
   lances: [],
   animando: false,
   erro: null,
+  registro: [],
 
   novaPartida(mudancas) {
     const { animando, opcoes, idPartida } = get();
     if (animando) return;
     const novas = { ...opcoes, ...mudancas };
-    set({ idPartida: idPartida + 1, partida: gerar(novas), opcoes: novas, lances: [], erro: null });
+    set({
+      idPartida: idPartida + 1,
+      partida: gerar(novas),
+      opcoes: novas,
+      lances: [],
+      erro: null,
+      registro: [],
+    });
   },
 
   despachar(acao) {
-    const { partida, animando, lances } = get();
+    const { partida, animando, lances, registro } = get();
     if (animando) return;
     const r = aplicarAcao(partida, jogadorDaVez(partida).id, acao);
     if (!r.ok) {
@@ -70,7 +83,14 @@ export const useJogo = create<EstadoDoJogo>()((set, get) => ({
       return;
     }
     const lance: Lance = { anterior: partida, eventos: r.eventos, estado: r.estado };
-    set({ partida: r.estado, lances: [...lances, lance], animando: true, erro: null });
+    const textos = r.eventos.flatMap((ev) => descreverEvento(ev, r.estado) ?? []);
+    set({
+      partida: r.estado,
+      lances: [...lances, lance],
+      animando: true,
+      erro: null,
+      registro: textos.length ? [...registro, ...textos].slice(-TAMANHO_DO_REGISTRO) : registro,
+    });
   },
 
   lancesAnimados(quantos) {

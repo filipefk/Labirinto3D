@@ -3,8 +3,10 @@
 
 export * from "./rng.js";
 export * from "./pecas.js";
+export * from "./itens.js";
 export * from "./estado.js";
 export * from "./acoes.js";
 export * from "./criar.js";
 export * from "./alcance.js";
+export * from "./expedicao.js";
 export * from "./aplicar.js";

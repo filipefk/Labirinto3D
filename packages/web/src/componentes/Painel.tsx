@@ -1,8 +1,71 @@
 import { type ButtonHTMLAttributes, type ReactNode, useEffect, useState } from "react";
-import { jogadorDaVez, podeDeslocar, podeMover } from "@labirinto/engine";
+import {
+  CORES_DOS_PORTAIS,
+  type CorPortal,
+  type EstadoPartida,
+  type FaceDado,
+  ITENS,
+  itensDoGrupo,
+  jogadorDaVez,
+  podeDeslocar,
+  podeMover,
+} from "@labirinto/engine";
 import { NOMES, useJogo } from "../jogo/partida";
 
 const CORES = ["#c0392b", "#2e6fd1", "#2f9e5b", "#e0b021"];
+const COR_DO_PORTAL: Record<CorPortal, string> = {
+  amarelo: "#f2c230",
+  vermelho: "#d9443a",
+  roxo: "#9b59d0",
+  azul: "#3c8de0",
+};
+
+function FaceDoDado({ face }: { face: FaceDado | null }) {
+  const evento = face === "evento";
+  return (
+    <span
+      className="inline-flex size-7 items-center justify-center rounded-md border border-white/25 text-base font-bold text-[#1e2229] shadow"
+      style={{ background: face && !evento ? COR_DO_PORTAL[face] : "#e8e4da" }}
+      title={face ? (evento ? "Evento" : `Goblin ${face}`) : "Ainda não rolado"}
+    >
+      {face === null ? "·" : evento ? "?" : "👺"}
+    </span>
+  );
+}
+
+function Portais({ partida }: { partida: EstadoPartida }) {
+  return (
+    <ul className="text-[13px] leading-6">
+      {CORES_DOS_PORTAIS.map((cor) => {
+        const p = partida.portais.find((x) => x.cor === cor);
+        return (
+          <li key={cor} className="flex items-center gap-2">
+            <span
+              className="inline-block size-2.5 rounded-full"
+              style={{ background: COR_DO_PORTAL[cor] }}
+            />
+            {p ? (
+              <>
+                <span>
+                  {ITENS[p.item]!.icone} {ITENS[p.item]!.nome}
+                </span>
+                {p.goblin && (
+                  <span className="ml-auto text-[12px] text-[#7fd18b]" title="Goblin no portal">
+                    👺 goblin
+                  </span>
+                )}
+              </>
+            ) : (
+              <span className="text-muted">fechado</span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+const icones = (itens: readonly number[]) => itens.map((i) => ITENS[i]!.icone).join(" ");
 
 function Botao(props: ButtonHTMLAttributes<HTMLButtonElement> & { primario?: boolean }) {
   const { primario, className = "", ...resto } = props;
@@ -31,7 +94,7 @@ function Situacao({ feito, limitado }: { feito: boolean; limitado: boolean }) {
 }
 
 export function Painel() {
-  const { partida, opcoes, animando, erro, despachar, novaPartida } = useJogo();
+  const { partida, opcoes, animando, erro, registro, despachar, novaPartida } = useJogo();
   const [recolhido, setRecolhido] = useState(() => innerWidth < 760);
   const vez = jogadorDaVez(partida);
   const limitado = partida.parametros.limitarAcoes;
@@ -39,12 +102,13 @@ export function Painel() {
   useEffect(() => {
     const aoTeclar = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
-      const { despachar: d } = useJogo.getState();
+      const { despachar: d, partida: atual } = useJogo.getState();
       if (e.key === "q" || e.key === "Q") d({ tipo: "girarPecaExtra", sentido: -1 });
       else if ("eErR".includes(e.key)) d({ tipo: "girarPecaExtra", sentido: 1 });
+      else if (e.key === "d" || e.key === "D") d({ tipo: "rolarDado" });
       else if (e.code === "Space") {
         e.preventDefault();
-        d({ tipo: "encerrarTurno" });
+        d({ tipo: atual.fase === "rolar" ? "rolarDado" : "encerrarTurno" });
       }
     };
     addEventListener("keydown", aoTeclar);
@@ -53,7 +117,7 @@ export function Painel() {
 
   return (
     <aside
-      className="absolute top-4 right-4 w-65 rounded-xl bg-[#1e2229]/90 p-4 shadow-2xl backdrop-blur-sm data-[recolhido=true]:w-auto data-[recolhido=true]:px-3 data-[recolhido=true]:py-2.5"
+      className="absolute top-4 right-4 max-h-[calc(100%-2rem)] w-72 overflow-y-auto rounded-xl bg-[#1e2229]/90 p-4 shadow-2xl backdrop-blur-sm data-[recolhido=true]:w-auto data-[recolhido=true]:px-3 data-[recolhido=true]:py-2.5"
       data-recolhido={recolhido}
     >
       <h1 className="flex items-center justify-between gap-2 text-[17px] font-semibold">
@@ -78,37 +142,105 @@ export function Painel() {
             </Botao>
           </div>
 
-          <Titulo>Turno {partida.turno}</Titulo>
-          <div className="text-sm leading-7">
-            {partida.jogadores.length > 1 && (
-              <div>
-                <b className="inline-block min-w-23 font-medium text-muted">Vez de</b>
-                <span
-                  className="mr-1.5 inline-block size-2.5 rounded-full"
-                  style={{ background: CORES[partida.vez] }}
-                />
-                {vez.id}
+          {partida.fase === "fim" ? (
+            <div className="mt-4 rounded-lg bg-[#2b3a2e] p-3 text-sm">
+              <b className="block text-[15px]">Fim da expedição!</b>O grupo coletou{" "}
+              <b>{itensDoGrupo(partida)}</b> de {ITENS.length} itens; os goblins levaram{" "}
+              <b>{partida.itensDosGoblins.length}</b>.
+            </div>
+          ) : (
+            <>
+              <Titulo>Turno {partida.turno}</Titulo>
+              <div className="text-sm leading-7">
+                {partida.jogadores.length > 1 && (
+                  <div>
+                    <b className="inline-block min-w-23 font-medium text-muted">Vez de</b>
+                    <span
+                      className="mr-1.5 inline-block size-2.5 rounded-full"
+                      style={{ background: CORES[partida.vez] }}
+                    />
+                    {vez.id}
+                  </div>
+                )}
+                <div className="flex items-center">
+                  <b className="inline-block min-w-23 font-medium text-muted">Dado</b>
+                  <FaceDoDado face={partida.dado} />
+                </div>
+                {partida.fase === "acoes" && (
+                  <>
+                    <div>
+                      <b className="inline-block min-w-23 font-medium text-muted">Deslocar</b>
+                      <Situacao feito={!podeDeslocar(partida)} limitado={limitado} />
+                    </div>
+                    <div>
+                      <b className="inline-block min-w-23 font-medium text-muted">Mover</b>
+                      <Situacao feito={!podeMover(partida)} limitado={limitado} />
+                    </div>
+                  </>
+                )}
               </div>
-            )}
-            <div>
-              <b className="inline-block min-w-23 font-medium text-muted">Deslocar</b>
-              <Situacao feito={!podeDeslocar(partida) || partida.deslocou} limitado={limitado} />
-            </div>
-            <div>
-              <b className="inline-block min-w-23 font-medium text-muted">Mover</b>
-              <Situacao feito={!podeMover(partida) || partida.moveu} limitado={limitado} />
-            </div>
-          </div>
-          <div className="mt-2.5 flex">
-            <Botao
-              primario
-              disabled={animando}
-              onClick={() => despachar({ tipo: "encerrarTurno" })}
-            >
-              Encerrar turno <Tecla>Espaço</Tecla>
-            </Botao>
-          </div>
+              <div className="mt-2.5 flex">
+                {partida.fase === "rolar" ? (
+                  <Botao
+                    primario
+                    disabled={animando}
+                    onClick={() => despachar({ tipo: "rolarDado" })}
+                  >
+                    Rolar o dado <Tecla>Espaço</Tecla>
+                  </Botao>
+                ) : (
+                  <Botao
+                    primario
+                    disabled={animando}
+                    onClick={() => despachar({ tipo: "encerrarTurno" })}
+                  >
+                    Encerrar turno <Tecla>Espaço</Tecla>
+                  </Botao>
+                )}
+              </div>
+            </>
+          )}
           {erro && <p className="mt-2 text-[12.5px] text-[#e57a6e]">{erro}</p>}
+
+          <Titulo>Portais</Titulo>
+          <Portais partida={partida} />
+          <p className="mt-1.5 text-[12px] text-muted">
+            {partida.baralhoDeItens.length} itens ainda por aparecer · {partida.ecos.length} ecos
+          </p>
+
+          <Titulo>Itens</Titulo>
+          <ul className="text-[13px] leading-6">
+            {partida.jogadores.map((j, i) => (
+              <li key={j.id} className="flex items-center gap-2">
+                <span
+                  className="inline-block size-2.5 rounded-full"
+                  style={{ background: CORES[i] }}
+                />
+                <span className="min-w-16">{j.id}</span>
+                <span className="text-muted">{j.itens.length}</span>
+                <span className="truncate">{icones(j.itens)}</span>
+              </li>
+            ))}
+            <li className="flex items-center gap-2">
+              <span>👺</span>
+              <span className="min-w-16">Goblins</span>
+              <span className="text-muted">{partida.itensDosGoblins.length}</span>
+              <span className="truncate">{icones(partida.itensDosGoblins)}</span>
+            </li>
+          </ul>
+
+          {registro.length > 0 && (
+            <>
+              <Titulo>Acontecimentos</Titulo>
+              <ul className="space-y-1 text-[12px] leading-snug text-muted">
+                {registro.map((t, i) => (
+                  <li key={i} className={i === registro.length - 1 ? "text-txt" : ""}>
+                    {t}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
 
           <Titulo>Nova partida</Titulo>
           <label className="flex items-center gap-2 text-[13px] text-muted">
@@ -141,6 +273,15 @@ export function Painel() {
 
           <Titulo>Como usar</Titulo>
           <ul className="list-disc pl-4 text-[12.5px] leading-normal text-muted">
+            <li>
+              Expedição cooperativa: juntos, colete os itens dos portais antes dos goblins. Cada
+              turno começa com o dado: um goblin aparece no portal da cor (se já houver um, ele leva
+              o item) ou sai uma carta de evento.
+            </li>
+            <li>
+              Pare num portal para pegar o item e espantar o goblin. Os ecos mostram onde os
+              próximos portais vão se abrir.
+            </li>
             <li>Arraste para girar a câmera; roda do mouse para zoom.</li>
             <li>
               Passe o mouse numa seta dourada: a peça extra vai até ali e fica. Clique na peça para

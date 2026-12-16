@@ -6,7 +6,9 @@ Jogo de labirinto deslizante 3D no navegador, a caminho de virar jogo online. Vi
 
 - `packages/engine` — regras puras. Entrada única: `aplicarAcao(estado, jogadorId, acao)` → `Resultado` (`{ ok, estado, eventos }` ou `{ ok: false, erro }`). Nunca muta o estado recebido.
   - `pecas.ts` — formas (L, I, T), máscara de aberturas (`NORTE=1, LESTE=2, SUL=4, OESTE=8`), rotação horária, peças fixas.
-  - `aplicar.ts` — ações `girarPecaExtra`, `deslocar`, `mover`, `encerrarTurno`. Confere cada campo: a ação vai chegar da rede.
+  - `aplicar.ts` — ações `rolarDado`, `girarPecaExtra`, `deslocar`, `mover`, `encerrarTurno`. Confere cada campo: a ação vai chegar da rede. Turno: fase `rolar` → `acoes` → (próximo jogador); `fim` quando o último item sai.
+  - `itens.ts` — dados da expedição: 16 itens (um eco cada), 4 portais coloridos, faces do dado e cartas de evento.
+  - `expedicao.ts` — dado, eventos, goblins saqueadores, portais e coleta. Funções trabalham num `Rascunho` (`estado` + `eventos` + `rng`); a semente do sorteio fica no estado.
   - `alcance.ts` — busca em largura (`casasAlcancaveis`, `caminhoAte`).
   - `criar.ts` — `criarPartida({ jogadores, parametros }, rng)`; jogadores começam nos cantos.
 - `packages/web` — React + Three.js.
@@ -20,4 +22,5 @@ Jogo de labirinto deslizante 3D no navegador, a caminho de virar jogo online. Vi
 - Código, nomes e textos em português (como no War II: `D:\Fontes\WARII`, mesma stack e configurações).
 - Regra nova ou parâmetro de partida: no engine, com teste em `packages/engine/test`. O front só reage a eventos.
 - Novo tipo de evento: tratar em `CenaTabuleiro.animarEvento`.
+- Mecânicas inspiradas num manual comercial, mas com nomes, itens e eventos próprios: não usar nomes, personagens ou história do jogo original.
 - Coordenadas sempre `{ linha, coluna }`, `tabuleiro[linha][coluna]`, 7 × 7; fileiras móveis 1, 3 e 5.

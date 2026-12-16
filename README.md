@@ -2,7 +2,15 @@
 
 Jogo de tabuleiro de labirinto deslizante em 3D, no navegador. A cada turno o jogador insere a peça extra por uma das bordas, empurrando uma fileira inteira, e depois anda com o peão pelos caminhos abertos.
 
-> **Status:** jogo local (até 4 jogadores no mesmo computador) com o tabuleiro 3D, o deslocamento animado e o movimento do peão. O motor de regras tem testes. Ainda não há servidor nem objetivos de vitória.
+> **Status:** jogo local e cooperativo (até 4 jogadores no mesmo computador) com o tabuleiro 3D, o deslocamento animado e o movimento do peão. O motor de regras tem testes. Ainda não há servidor.
+
+## Como se joga
+
+Expedição cooperativa: o grupo tenta coletar os 16 itens antes dos goblins.
+
+1. **Dado do labirinto** (início do turno): numa cor, um goblin aparece no portal dessa cor; se já houver um goblin lá, ele leva o item. Se o portal da cor fechou, vale a próxima cor (amarelo → vermelho → roxo → azul). Na face de evento, sai uma carta (tremor, bando de goblins, ventania, passagem secreta ou calmaria).
+2. **Ações**, em qualquer ordem: até 1 deslocamento e até 1 movimento. Parar num portal coleta o item e espanta o goblin. Ecos, portais e goblins andam junto com as peças deslocadas.
+3. Coletado um item, o próximo sai do baralho e o portal pula para o eco dele; se abrir na casa de um peão, ele coleta na hora. Com o baralho vazio, o portal fecha. A partida acaba quando sai o último item.
 
 ## Conteúdo do repositório
 
