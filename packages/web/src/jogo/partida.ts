@@ -44,7 +44,7 @@ function gerar(opcoes: OpcoesDeJogo): EstadoPartida {
   );
 }
 
-const OPCOES_INICIAIS: OpcoesDeJogo = { jogadores: 1, limitarAcoes: true };
+const OPCOES_INICIAIS: OpcoesDeJogo = { jogadores: 4, limitarAcoes: true };
 
 export const useJogo = create<EstadoDoJogo>()((set, get) => ({
   idPartida: 1,

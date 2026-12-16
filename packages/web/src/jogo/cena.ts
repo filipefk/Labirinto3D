@@ -17,6 +17,7 @@ import {
   SUL,
   TAMANHO,
 } from "@labirinto/engine";
+import { criarPersonagem, type Membros, posarPersonagem } from "./personagens";
 import { criarTextura } from "./texturas";
 
 export interface Lance {
@@ -99,6 +100,8 @@ interface Tween {
   t0: number;
   dur: number;
   arco: number;
+  /** Passo de caminhada: velocidade constante e giro rápido para a direção do passo. */
+  andar: boolean;
   fim: () => void;
 }
 
@@ -113,6 +116,7 @@ export class CenaTabuleiro {
   private readonly geo;
   private readonly pecas = new Map<number, THREE.Group>();
   private readonly peoes = new Map<string, THREE.Group>();
+  private readonly personagens = new Map<THREE.Object3D, Membros>();
   private readonly setas: Seta[] = [];
   private readonly tweens = new Map<THREE.Object3D, Tween>();
   private readonly raio = new THREE.Raycaster();
@@ -251,6 +255,7 @@ export class CenaTabuleiro {
     for (const g of this.peoes.values()) this.cena.remove(g);
     this.pecas.clear();
     this.peoes.clear();
+    this.personagens.clear();
     this.tweens.clear();
     this.estado = estado;
     estado.tabuleiro.forEach((linha, l) =>
@@ -350,7 +355,9 @@ export class CenaTabuleiro {
       case "movido": {
         const obj = this.peoes.get(ev.jogador)!;
         for (const casa of ev.caminho) {
-          await this.mover(obj, this.posDoPeao(novo, ev.jogador, casa), obj.rotation.y, 170, 0.18);
+          const alvo = this.posDoPeao(novo, ev.jogador, casa);
+          const rumo = Math.atan2(alvo.x - obj.position.x, alvo.z - obj.position.z);
+          await this.mover(obj, alvo, anguloProximo(obj.rotation.y, rumo), 260, 0.02, true);
         }
         break;
       }
@@ -423,26 +430,12 @@ export class CenaTabuleiro {
   }
 
   private criarPeao(indice: number, varios: boolean): THREE.Group {
-    const g = new THREE.Group();
-    const mat = new THREE.MeshStandardMaterial({
-      color: CORES_DOS_PEOES[indice % CORES_DOS_PEOES.length],
-      roughness: 0.45,
-      metalness: 0.05,
-    });
-    const partes: [THREE.BufferGeometry, number][] = [
-      [new THREE.CylinderGeometry(0.2, 0.23, 0.07, 24), 0.035],
-      [new THREE.ConeGeometry(0.16, 0.42, 24), 0.28],
-      [new THREE.SphereGeometry(0.11, 24, 16), 0.52],
-    ];
-    for (const [geo, y] of partes) {
-      const m = new THREE.Mesh(geo, mat);
-      m.position.y = y;
-      m.castShadow = true;
-      g.add(m);
-    }
-    if (varios) g.scale.setScalar(0.72);
-    this.cena.add(g);
-    return g;
+    const cor = CORES_DOS_PEOES[indice % CORES_DOS_PEOES.length]!;
+    const { grupo, membros } = criarPersonagem(indice, cor);
+    this.personagens.set(grupo, membros);
+    if (varios) grupo.scale.setScalar(0.85);
+    this.cena.add(grupo);
+    return grupo;
   }
 
   private criarSetas(): void {
@@ -620,6 +613,7 @@ export class CenaTabuleiro {
     rotY: number,
     dur: number,
     arco = 0,
+    andar = false,
   ): Promise<void> {
     return new Promise((fim) => {
       this.tweens.get(obj)?.fim();
@@ -631,6 +625,7 @@ export class CenaTabuleiro {
         t0: performance.now(),
         dur,
         arco,
+        andar,
         fim,
       });
     });
@@ -639,14 +634,18 @@ export class CenaTabuleiro {
   private passoDasAnimacoes(agora: number): void {
     for (const [obj, tw] of this.tweens) {
       const k = Math.min(1, (agora - tw.t0) / tw.dur);
-      const f = facilitar(k);
+      const f = tw.andar ? k : facilitar(k);
+      const fGiro = tw.andar ? facilitar(Math.min(1, k * 3)) : f;
       obj.position.lerpVectors(tw.de, tw.para, f);
       obj.position.y += tw.arco * Math.sin(Math.PI * k);
-      obj.rotation.y = tw.r0 + (tw.r1 - tw.r0) * f;
+      obj.rotation.y = tw.r0 + (tw.r1 - tw.r0) * fGiro;
       if (k >= 1) {
         this.tweens.delete(obj);
         tw.fim();
       }
+    }
+    for (const [obj, membros] of this.personagens) {
+      posarPersonagem(membros, agora, this.tweens.get(obj)?.andar === true);
     }
   }
 
