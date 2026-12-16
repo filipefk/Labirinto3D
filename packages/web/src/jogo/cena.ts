@@ -42,6 +42,9 @@ const ALTURA = 0.36;
 const ESPESSURA = 0.12;
 const MEIO = (TAMANHO - 1) / 2;
 const LUGAR_DA_EXTRA = new THREE.Vector3(5.5, 0, 4.4);
+const ALTURA_DA_SETA = 0.06;
+// A seta sob a peça extra desce para não atravessar o piso dela.
+const ALTURA_DA_SETA_SOB_A_EXTRA = -0.08;
 const CORES_DOS_PEOES = [0xc0392b, 0x2e6fd1, 0x2f9e5b, 0xe0b021];
 const DESLOCAMENTO_DO_PEAO = [
   [-1, -1],
@@ -457,7 +460,7 @@ export class CenaTabuleiro {
       ];
       for (const [lado, casa, rx, rz] of defs) {
         const g = new THREE.Group();
-        g.position.copy(posDaCasa(casa.linha, casa.coluna, 0.06));
+        g.position.copy(posDaCasa(casa.linha, casa.coluna, ALTURA_DA_SETA));
         const mat = new THREE.MeshStandardMaterial({
           color: 0xe9b24c,
           emissive: 0x6b4a10,
@@ -494,7 +497,7 @@ export class CenaTabuleiro {
   private alvoDaExtra(): THREE.Vector3 {
     const s = this.setaSobre;
     return s && this.interacao.podeDeslocar
-      ? posDaCasa(s.casa.linha, s.casa.coluna, 0.3)
+      ? posDaCasa(s.casa.linha, s.casa.coluna)
       : LUGAR_DA_EXTRA;
   }
 
@@ -509,7 +512,14 @@ export class CenaTabuleiro {
       d.material.opacity = id === this.pecaSobre ? 0.7 : 0.35;
     }
     for (const s of this.setas) {
-      s.mat.opacity = this.interacao.podeDeslocar ? (s === this.setaSobre ? 1 : 0.8) : 0.15;
+      const sob = s === this.setaSobre && this.interacao.podeDeslocar;
+      s.mat.opacity = this.interacao.podeDeslocar ? (sob ? 1 : 0.8) : 0.15;
+      const y = sob ? ALTURA_DA_SETA_SOB_A_EXTRA : ALTURA_DA_SETA;
+      if (s.obj.userData.y !== y) {
+        s.obj.userData.y = y;
+        const alvo = s.obj.position.clone().setY(y);
+        void this.mover(s.obj, alvo, s.obj.rotation.y, 200);
+      }
     }
   }
 
@@ -523,23 +533,41 @@ export class CenaTabuleiro {
     );
     this.raio.setFromCamera(this.ponteiro, this.camera);
     const alvos = [...this.setas.map((s) => s.obj), ...this.pecas.values()];
-    const hit = this.raio.intersectObjects(alvos, true)[0];
+    const hits = this.raio.intersectObjects(alvos, true);
+    // A peça extra pousada sobre uma seta tem prioridade sobre a caixa de clique da seta.
+    const idExtra = this.estado?.pecaExtra.id;
+    const hit = hits.find((h) => h.object.userData.pecaId === idExtra) ?? hits[0];
     return (hit?.object.userData ?? {}) as { seta?: Seta; pecaId?: number };
+  }
+
+  private mirar(seta: Seta | null): void {
+    if (seta === this.setaSobre || !this.estado) return;
+    this.setaSobre = seta;
+    const extra = this.pecas.get(this.estado.pecaExtra.id)!;
+    // Arco para passar por cima das paredes ao trocar de seta.
+    void this.mover(extra, this.alvoDaExtra(), extra.rotation.y, 300, 0.5);
+    this.atualizarDestaques();
+  }
+
+  private extraNaSeta(pecaId: number | undefined): boolean {
+    return (
+      pecaId !== undefined &&
+      pecaId === this.estado?.pecaExtra.id &&
+      this.setaSobre !== null &&
+      this.interacao.podeDeslocar
+    );
   }
 
   private readonly aoMoverPonteiro = (e: PointerEvent) => {
     if (this.animando || !this.estado) return;
     const u = this.apontado(e);
-    const seta = u.seta && this.interacao.podeDeslocar ? u.seta : null;
+    // A peça extra fica na última seta apontada; só muda ao apontar outra seta.
+    if (u.seta && this.interacao.podeDeslocar) this.mirar(u.seta);
     const peca = u.pecaId !== undefined && this.alcancaveis.has(u.pecaId) ? u.pecaId : null;
-    if (seta !== this.setaSobre) {
-      this.setaSobre = seta;
-      const extra = this.pecas.get(this.estado.pecaExtra.id)!;
-      void this.mover(extra, this.alvoDaExtra(), extra.rotation.y, 260);
-    }
     this.pecaSobre = peca;
     this.atualizarDestaques();
-    this.renderer.domElement.style.cursor = seta || peca !== null ? "pointer" : "";
+    this.renderer.domElement.style.cursor =
+      peca !== null || this.extraNaSeta(u.pecaId) ? "pointer" : "";
   };
 
   private readonly aoApertar = (e: PointerEvent) => {
@@ -552,11 +580,15 @@ export class CenaTabuleiro {
     if (!a || Math.hypot(e.clientX - a[0], e.clientY - a[1]) > 5) return;
     if (this.animando || !this.estado) return;
     const u = this.apontado(e);
-    if (u.seta && this.interacao.podeDeslocar) {
-      this.aoInteragir.aoDeslocar(u.seta.lado, u.seta.indice);
+    if (this.extraNaSeta(u.pecaId)) {
+      const s = this.setaSobre!;
+      this.aoInteragir.aoDeslocar(s.lado, s.indice);
     } else if (u.pecaId !== undefined && this.alcancaveis.has(u.pecaId)) {
       const pos = this.posicaoDaPeca(u.pecaId);
       if (pos) this.aoInteragir.aoMover(pos);
+    } else if (!u.seta && u.pecaId === undefined) {
+      // Clique fora do labirinto: a peça extra volta ao seu lugar.
+      this.mirar(null);
     }
   };
 

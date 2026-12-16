@@ -143,7 +143,8 @@ export function Painel() {
           <ul className="list-disc pl-4 text-[12.5px] leading-normal text-muted">
             <li>Arraste para girar a câmera; roda do mouse para zoom.</li>
             <li>
-              Passe o mouse numa seta dourada: a peça extra flutua até ali. Clique para deslocar.
+              Passe o mouse numa seta dourada: a peça extra vai até ali e fica. Clique na peça para
+              deslocar; clique fora do labirinto para recolhê-la.
             </li>
             <li>Casas destacadas são alcançáveis; clique para mover o peão.</li>
             <li>Peças com paredes escuras são fixas.</li>
