@@ -363,7 +363,10 @@ function anao(cor: number): Personagem {
 
 const PERSONAGENS = [guerreiro, mago, elfo, anao];
 
-/** Personagem do jogador `indice`: guerreiro, mago, elfo e anão, nessa ordem. */
+/** Nomes dos personagens, na ordem dos índices aceitos por `criarPersonagem`. */
+export const NOMES_DOS_PERSONAGENS = ["Guerreiro", "Mago", "Elfo", "Anão"] as const;
+
+/** Personagem `indice`: guerreiro, mago, elfo e anão, nessa ordem. */
 export function criarPersonagem(indice: number, cor: number): Personagem {
   return PERSONAGENS[indice % PERSONAGENS.length]!(cor);
 }

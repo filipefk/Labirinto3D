@@ -26,7 +26,15 @@ export type AlvoNaCena =
   | { readonly tipo: "peao"; readonly jogador: string };
 
 /** Partes do painel com explicação (atributo `data-ajuda`). */
-export const PARTES_DO_PAINEL = ["girar", "dado", "acoes", "turno", "portais", "itens"] as const;
+export const PARTES_DO_PAINEL = [
+  "girar",
+  "dado",
+  "acoes",
+  "turno",
+  "portais",
+  "itens",
+  "baralho",
+] as const;
 export type ParteDoPainel = (typeof PARTES_DO_PAINEL)[number];
 
 export type AlvoDeAjuda = AlvoNaCena | { readonly tipo: ParteDoPainel };
@@ -237,6 +245,18 @@ export function explicar(alvo: AlvoDeAjuda, e: EstadoPartida): Explicacao {
           "Cada portal guarda um item. Colete-os antes dos goblins. Quando acabam os itens do baralho, os portais vão fechando; a partida termina quando o último fecha.",
         ],
       };
+    case "baralho": {
+      const n = e.baralhoDeItens.length;
+      return {
+        titulo: `Baralho de itens · ${n} ${n === 1 ? "carta" : "cartas"}`,
+        paragrafos: [
+          "Itens que ainda vão aparecer. Sempre que um portal é coletado (por um peão ou por um goblin), a carta de cima sai e o portal pula para o eco desse item.",
+          n === 0
+            ? "O baralho acabou: cada portal coletado agora fecha. A partida termina quando o último fechar."
+            : `Quando ele acabar, os portais coletados passam a fechar.`,
+        ],
+      };
+    }
     case "itens":
       return {
         titulo: "Itens coletados",
@@ -257,7 +277,8 @@ export interface Dica {
 export const DICAS: Readonly<Record<string, string>> = {
   rolar:
     "Comece o turno rolando o dado (botão ou Espaço). Ele chama um goblin para um portal ou revela um evento.",
-  evento: "Saiu evento: a carta revelada está em Acontecimentos, no painel.",
+  evento:
+    "Saiu evento: a carta revelada aparece no alto da tela e fica registrada em Acontecimentos, no painel.",
   goblin:
     "Um goblin chegou a um portal. Se a cor dele sair de novo no dado, ele leva o item. Corra para lá!",
   deslocar:

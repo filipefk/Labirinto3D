@@ -9,7 +9,7 @@ import {
   podeMover,
 } from "@labirinto/engine";
 import { useGuia } from "../jogo/guia";
-import { NOMES, useJogo } from "../jogo/partida";
+import { ehVezDoRobo, useJogo } from "../jogo/partida";
 import { BotaoAjuda } from "./Ajuda";
 import { Galeria } from "./guia/Galeria";
 import { GuiaDeRegras } from "./guia/GuiaDeRegras";
@@ -76,7 +76,10 @@ function Situacao({ feito, limitado }: { feito: boolean; limitado: boolean }) {
 }
 
 export function Painel() {
-  const { partida, opcoes, animando, erro, registro, despachar, novaPartida } = useJogo();
+  const { partida, opcoes, animando, erro, registro, despachar, novaPartida, abrirInicio } =
+    useJogo();
+  const vezDoRobo = ehVezDoRobo({ partida, opcoes });
+  const ehRobo = (i: number) => opcoes.participantes[i]?.robo ?? false;
   const { janela, abrir, reativarDicas } = useGuia();
   const [recolhido, setRecolhido] = useState(() => innerWidth < 760);
   const vez = jogadorDaVez(partida);
@@ -128,10 +131,16 @@ export function Painel() {
         <div className="mt-2.5">
           <Titulo>Peça extra</Titulo>
           <div className="flex gap-2" data-ajuda="girar">
-            <Botao onClick={() => despachar({ tipo: "girarPecaExtra", sentido: -1 })}>
+            <Botao
+              disabled={vezDoRobo}
+              onClick={() => despachar({ tipo: "girarPecaExtra", sentido: -1 })}
+            >
               ⟲ Girar <Tecla>Q</Tecla>
             </Botao>
-            <Botao onClick={() => despachar({ tipo: "girarPecaExtra", sentido: 1 })}>
+            <Botao
+              disabled={vezDoRobo}
+              onClick={() => despachar({ tipo: "girarPecaExtra", sentido: 1 })}
+            >
               ⟳ Girar <Tecla>E</Tecla>
             </Botao>
           </div>
@@ -154,6 +163,7 @@ export function Painel() {
                       style={{ background: CORES[partida.vez] }}
                     />
                     {vez.id}
+                    {vezDoRobo && <span className="ml-1.5 text-[12px] text-[#9cc3ff]">🤖</span>}
                   </div>
                 )}
                 <div className="flex items-center" data-ajuda="dado">
@@ -174,7 +184,11 @@ export function Painel() {
                 )}
               </div>
               <div className="mt-2.5 flex" data-ajuda="turno">
-                {partida.fase === "rolar" ? (
+                {vezDoRobo ? (
+                  <p className="flex-1 rounded-md bg-[#2c3a4f] px-2.5 py-1.5 text-center text-[13px] text-[#9cc3ff]">
+                    🤖 {vez.id} está jogando…
+                  </p>
+                ) : partida.fase === "rolar" ? (
                   <Botao
                     primario
                     disabled={animando}
@@ -212,7 +226,10 @@ export function Painel() {
                   className="inline-block size-2.5 rounded-full"
                   style={{ background: CORES[i] }}
                 />
-                <span className="min-w-16">{j.id}</span>
+                <span className="min-w-16">
+                  {j.id}
+                  {ehRobo(i) && " 🤖"}
+                </span>
                 <span className="text-muted">{j.itens.length}</span>
                 <span className="truncate">{icones(j.itens)}</span>
               </li>
@@ -239,30 +256,15 @@ export function Painel() {
           )}
 
           <Titulo>Nova partida</Titulo>
-          <label className="flex items-center gap-2 text-[13px] text-muted">
-            Jogadores
-            <select
-              className="rounded border border-[#454c57] bg-[#1b1f25] px-1 text-txt"
-              value={opcoes.jogadores}
-              onChange={(e) => novaPartida({ jogadores: Number(e.target.value) })}
+          <div className="flex gap-2">
+            <Botao data-sem-ajuda onClick={abrirInicio}>
+              Jogadores e regras…
+            </Botao>
+            <Botao
+              disabled={animando}
+              title="Mesmos jogadores, labirinto novo"
+              onClick={novaPartida}
             >
-              {NOMES.map((_, i) => (
-                <option key={i} value={i + 1}>
-                  {i + 1}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="mt-2.5 flex items-center gap-2 text-[13px] text-muted">
-            <input
-              type="checkbox"
-              checked={opcoes.limitarAcoes}
-              onChange={(e) => novaPartida({ limitarAcoes: e.target.checked })}
-            />
-            Limitar a 1 deslocamento + 1 movimento por turno
-          </label>
-          <div className="mt-2.5 flex">
-            <Botao disabled={animando} onClick={() => novaPartida()}>
               Novo labirinto
             </Botao>
           </div>

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { dicaDoMomento } from "../jogo/ajuda";
 import { useGuia } from "../jogo/guia";
-import { useJogo } from "../jogo/partida";
+import { ehVezDoRobo, useJogo } from "../jogo/partida";
 
 /**
  * Dica da fase do turno, uma vez cada. Some quando o jogador a dispensa ou quando a situação
@@ -10,6 +10,7 @@ import { useJogo } from "../jogo/partida";
 export function Dicas() {
   const partida = useJogo((s) => s.partida);
   const animando = useJogo((s) => s.animando);
+  const escondida = useJogo((s) => s.tela !== "jogo" || ehVezDoRobo(s));
   const { dicasVistas, modoAjuda, marcarDica, dispensarDicas } = useGuia();
   const dica = dicaDoMomento(partida, dicasVistas);
   const anterior = useRef<string | null>(null);
@@ -20,11 +21,11 @@ export function Dicas() {
     anterior.current = dica?.chave ?? null;
   }, [dica?.chave, marcarDica]);
 
-  if (!dica || animando || modoAjuda) return null;
+  if (!dica || animando || modoAjuda || escondida) return null;
   return (
     <div
       data-sem-ajuda
-      className="absolute bottom-4 left-4 w-[min(28rem,calc(100%-21rem))] min-w-64 rounded-xl border border-accent/40 bg-[#1e2229]/92 p-3 text-[13.5px] leading-snug shadow-2xl backdrop-blur-sm"
+      className="absolute bottom-4 left-[6.75rem] w-[min(28rem,calc(100%-27rem))] min-w-64 rounded-xl border border-accent/40 bg-[#1e2229]/92 p-3 text-[13.5px] leading-snug shadow-2xl backdrop-blur-sm"
     >
       <div className="flex items-start gap-2.5">
         <span className="text-lg leading-none">💡</span>

@@ -143,3 +143,44 @@ body,
 .galeria-item:hover > :first-child {
   transform: scale(1.2);
 }
+
+/* Baralho de itens (componente BaralhoDeItens): verso das cartas e carta que sai do baralho. */
+.verso-da-carta {
+  border: 2px solid color-mix(in srgb, var(--color-accent) 70%, transparent);
+  border-radius: 8px;
+  background:
+    url("/logo.svg") center / 70% no-repeat,
+    repeating-linear-gradient(45deg, #232830 0 6px, #1d2128 6px 12px);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 45%);
+}
+.carta-do-item {
+  animation: carta-sai-do-baralho 0.45s ease-out both;
+  transform-origin: 50% 100%;
+}
+@keyframes carta-sai-do-baralho {
+  from {
+    opacity: 0;
+    transform: translateY(110px) rotateY(90deg) scale(0.5);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .carta-do-item {
+    animation: none;
+  }
+}
+
+/* Banner de evento (componente BannerDeEvento): desce do alto ao aparecer. */
+.banner-de-evento {
+  animation: banner-desce 0.4s ease-out both;
+}
+@keyframes banner-desce {
+  from {
+    opacity: 0;
+    transform: translateY(-40px) scale(0.92);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .banner-de-evento {
+    animation: none;
+  }
+}

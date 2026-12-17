@@ -70,7 +70,7 @@ export function Ajuda() {
       {modoAjuda && (
         <div
           data-sem-ajuda
-          className="absolute bottom-4 left-4 flex max-w-[max(16rem,calc(100%-21rem))] items-center gap-3 rounded-2xl bg-accent px-4 py-1.5 text-[13px] font-medium text-[#2a1f0a] shadow-xl"
+          className="absolute bottom-4 left-[6.75rem] flex max-w-[max(16rem,calc(100%-27rem))] items-center gap-3 rounded-2xl bg-accent px-4 py-1.5 text-[13px] font-medium text-[#2a1f0a] shadow-xl"
         >
           Modo ajuda: clique numa peça, seta, portal ou peão para saber o que é.
           <button

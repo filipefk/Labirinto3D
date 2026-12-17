@@ -10,3 +10,4 @@ export * from "./criar.js";
 export * from "./alcance.js";
 export * from "./expedicao.js";
 export * from "./aplicar.js";
+export * from "./robo.js";

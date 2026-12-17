@@ -20,9 +20,11 @@ import { DESTINO_DA_CARTA } from "./GuiaDeRegras";
 import {
   COR_DO_CONJUNTO,
   DiscoDoItem,
+  EMOJI_DO_EVENTO,
   Eco,
   FaceDoDado,
   MiniPeca,
+  NOME_DO_CONJUNTO,
   Peao,
   PERSONAGENS,
   Portal,
@@ -36,12 +38,6 @@ const FORMAS: Record<Forma, { nome: string; dica: string }> = {
 const IDS_FORMAS: readonly Forma[] = ["L", "I", "T"];
 const ROTACOES: readonly Rotacao[] = [0, 1, 2, 3];
 
-const CONJUNTOS: Record<Conjunto, string> = {
-  gemas: "Gemas",
-  reliquias: "Relíquias",
-  criaturas: "Criaturas",
-  ingredientes: "Ingredientes",
-};
 const IDS_CONJUNTOS: readonly Conjunto[] = ["gemas", "reliquias", "criaturas", "ingredientes"];
 
 const fixasDa = (f: Forma) => PECAS_FIXAS.filter(([, , forma]) => forma === f).length;
@@ -192,7 +188,7 @@ function Itens() {
         return (
           <Secao
             key={c}
-            titulo={`${CONJUNTOS[c]} · ${itens.length}`}
+            titulo={`${NOME_DO_CONJUNTO[c]} · ${itens.length}`}
             dica={
               <>
                 <span
@@ -257,7 +253,9 @@ function Eventos() {
             key={c}
             className="galeria-item flex flex-col gap-2 rounded-lg border border-accent/50 bg-[#2a2f37] p-3"
           >
-            <b className="text-[14px] text-accent">{EVENTOS[c].nome}</b>
+            <b className="text-[14px] text-accent">
+              {EMOJI_DO_EVENTO[c]} {EVENTOS[c].nome}
+            </b>
             <span className="flex-1 text-[13px] leading-snug">{EVENTOS[c].texto}</span>
             <span className="text-[11.5px] text-muted">
               Depois: {DESTINO_DA_CARTA[EVENTOS[c].destino]}.

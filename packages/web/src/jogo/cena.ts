@@ -277,7 +277,8 @@ export class CenaTabuleiro {
   }
 
   /** Redesenha tudo sem animação (partida nova ou reconexão). */
-  montar(estado: EstadoPartida): void {
+  /** Redesenha tudo; `personagens[i]` é o personagem do jogador `i` (padrão: o próprio `i`). */
+  montar(estado: EstadoPartida, personagens: readonly number[] = []): void {
     for (const g of this.pecas.values()) this.cena.remove(g);
     for (const g of this.peoes.values()) this.cena.remove(g);
     for (const p of this.portais.values()) this.cena.remove(p.grupo);
@@ -294,7 +295,7 @@ export class CenaTabuleiro {
     );
     this.criarPeca(estado.pecaExtra).position.copy(LUGAR_DA_EXTRA);
     estado.jogadores.forEach((j, i) => {
-      const g = this.criarPeao(i, j.id, estado.jogadores.length > 1);
+      const g = this.criarPeao(i, personagens[i] ?? i, j.id, estado.jogadores.length > 1);
       this.peoes.set(j.id, g);
       g.position.copy(this.posDoPeao(estado, j.id, j.posicao));
     });
@@ -570,9 +571,14 @@ export class CenaTabuleiro {
     return g;
   }
 
-  private criarPeao(indice: number, jogador: string, varios: boolean): THREE.Group {
+  private criarPeao(
+    indice: number,
+    personagem: number,
+    jogador: string,
+    varios: boolean,
+  ): THREE.Group {
     const cor = CORES_DOS_PEOES[indice % CORES_DOS_PEOES.length]!;
-    const { grupo, membros } = criarPersonagem(indice, cor);
+    const { grupo, membros } = criarPersonagem(personagem, cor);
     marcarAjuda(grupo, { tipo: "peao", jogador });
     this.personagens.set(grupo, membros);
     if (varios) grupo.scale.setScalar(0.85);

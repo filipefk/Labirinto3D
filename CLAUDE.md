@@ -11,9 +11,11 @@ Jogo de labirinto deslizante 3D no navegador, a caminho de virar jogo online. Vi
   - `expedicao.ts` — dado, eventos, goblins saqueadores, portais e coleta. Funções trabalham num `Rascunho` (`estado` + `eventos` + `rng`); a semente do sorteio fica no estado.
   - `alcance.ts` — busca em largura (`casasAlcancaveis`, `caminhoAte`).
   - `criar.ts` — `criarPartida({ jogadores, parametros }, rng)`; jogadores começam nos cantos.
+  - `robo.ts` — `escolherAcaoDoRobo(estado)`: uma ação por chamada para o jogador da vez; simula os deslocamentos com `aplicarAcao` e anda rumo ao portal (cooperativo).
 - `packages/web` — React + Three.js.
   - `jogo/cena.ts` — `CenaTabuleiro`: só desenha e anima; recebe `Lance`s e avisa cliques por callbacks. Não importa o store.
-  - `jogo/partida.ts` — store Zustand: `despachar` aplica a ação no engine e enfileira o lance.
+  - `jogo/partida.ts` — store Zustand: participantes (nome, personagem, robô), tela (`inicio`/`jogo`); `despachar` aplica a ação do humano no engine e enfileira o lance; na vez de um robô, ele joga sozinho depois de cada animação.
+  - `componentes/TelaInicial.tsx` — monta a expedição: humanos (todos neste computador) e robôs, personagem de cada um, regras. Retratos em `jogo/retratos.ts`.
   - `componentes/Tabuleiro3D.tsx` — liga store e cena (redesenha em partida nova, anima a fila).
 - `prototipo/` — protótipo original de um arquivo; referência visual, fora do lint e do Prettier.
 

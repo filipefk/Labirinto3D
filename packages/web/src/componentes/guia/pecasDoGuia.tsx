@@ -3,6 +3,8 @@
 // em index.css (.caixa, .fluxo, .ilustracao, .guia, .guia-nav).
 import {
   aberturas,
+  type CartaEvento,
+  type Conjunto,
   type CorPortal,
   type FaceDado,
   ITENS,
@@ -22,6 +24,21 @@ export const COR_DO_PORTAL: Record<CorPortal, string> = {
   vermelho: "#d9443a",
   roxo: "#9b59d0",
   azul: "#3c8de0",
+};
+
+export const EMOJI_DO_EVENTO: Record<CartaEvento, string> = {
+  tremor: "💥",
+  bando: "👺",
+  ventania: "🌬️",
+  passagem: "🚪",
+  calmaria: "🍃",
+};
+
+export const NOME_DO_CONJUNTO: Record<Conjunto, string> = {
+  gemas: "Gemas",
+  reliquias: "Relíquias",
+  criaturas: "Criaturas",
+  ingredientes: "Ingredientes",
 };
 
 export const COR_DO_CONJUNTO = {
@@ -180,10 +197,13 @@ export function DiscoDoItem({
   item,
   tamanho = 36,
   apagado = false,
+  comNome = true,
 }: {
   item: number;
   tamanho?: number;
   apagado?: boolean;
+  /** Mostra o nome do item como dica do navegador ao parar o mouse. */
+  comNome?: boolean;
 }) {
   const def = ITENS[item]!;
   return (
@@ -196,7 +216,7 @@ export function DiscoDoItem({
         background: COR_DO_CONJUNTO[def.conjunto],
         opacity: apagado ? 0.55 : 1,
       }}
-      title={def.nome}
+      title={comNome ? def.nome : undefined}
     >
       {def.icone}
     </span>

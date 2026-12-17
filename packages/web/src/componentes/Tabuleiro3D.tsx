@@ -8,12 +8,13 @@ import {
 } from "@labirinto/engine";
 import { CenaTabuleiro, type Interacao } from "../jogo/cena";
 import { useGuia } from "../jogo/guia";
-import { useJogo } from "../jogo/partida";
+import { ehVezDoRobo, useJogo } from "../jogo/partida";
 
-function interacaoDe(e: EstadoPartida): Interacao {
+/** Na vez de um robô, ninguém mexe no tabuleiro: só se assiste. */
+function interacaoDe(e: EstadoPartida, robo: boolean): Interacao {
   return {
-    podeDeslocar: podeDeslocar(e),
-    alcancaveis: podeMover(e) ? casasAlcancaveis(e, jogadorDaVez(e).posicao) : [],
+    podeDeslocar: !robo && podeDeslocar(e),
+    alcancaveis: !robo && podeMover(e) ? casasAlcancaveis(e, jogadorDaVez(e).posicao) : [],
   };
 }
 
@@ -33,10 +34,14 @@ export function Tabuleiro3D() {
     let ativo = true;
     let tocando = false;
 
+    const interacao = () => interacaoDe(jogo().partida, ehVezDoRobo(jogo()));
     const montar = () => {
-      const { partida } = jogo();
-      cena.montar(partida);
-      cena.definirInterativo(interacaoDe(partida));
+      const { partida, opcoes } = jogo();
+      cena.montar(
+        partida,
+        opcoes.participantes.map((p) => p.personagem),
+      );
+      cena.definirInterativo(interacao());
     };
     const tocar = async () => {
       if (tocando) return;
@@ -49,7 +54,7 @@ export function Tabuleiro3D() {
         jogo().lancesAnimados(lances.length);
       }
       tocando = false;
-      if (ativo) cena.definirInterativo(interacaoDe(jogo().partida));
+      if (ativo) cena.definirInterativo(interacao());
     };
 
     montar();
