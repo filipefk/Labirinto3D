@@ -13,6 +13,7 @@ import {
 } from "@labirinto/engine";
 import type { Lance } from "./cena";
 import { descreverEvento } from "./descrever";
+import { sortearNomeDeRobo } from "./nomesDosRobos";
 
 const TAMANHO_DO_REGISTRO = 8;
 const CHAVE_DO_INICIO = "labirinto:inicio";
@@ -60,7 +61,7 @@ interface EstadoDoJogo {
 export const OPCOES_PADRAO: OpcoesDeJogo = {
   participantes: [
     { nome: "Jogador 1", personagem: 0, robo: false },
-    { nome: "Robô Faísca", personagem: 1, robo: true },
+    { nome: sortearNomeDeRobo(), personagem: 1, robo: true },
   ],
   limitarAcoes: true,
 };

@@ -13,7 +13,12 @@ import { ehVezDoRobo, useJogo } from "../jogo/partida";
 import { BotaoAjuda } from "./Ajuda";
 import { Galeria } from "./guia/Galeria";
 import { GuiaDeRegras } from "./guia/GuiaDeRegras";
-import { COR_DO_PORTAL, CORES_DOS_PEOES as CORES, FaceDoDado } from "./guia/pecasDoGuia";
+import {
+  COR_DO_PORTAL,
+  CORES_DOS_PEOES as CORES,
+  FaceDoDado,
+  RostoGoblin,
+} from "./guia/pecasDoGuia";
 
 function Portais({ partida }: { partida: EstadoPartida }) {
   return (
@@ -33,7 +38,7 @@ function Portais({ partida }: { partida: EstadoPartida }) {
                 </span>
                 {p.goblin && (
                   <span className="ml-auto text-[12px] text-[#7fd18b]" title="Goblin no portal">
-                    👺 goblin
+                    <RostoGoblin /> goblin
                   </span>
                 )}
               </>
@@ -235,7 +240,7 @@ export function Painel() {
               </li>
             ))}
             <li className="flex items-center gap-2">
-              <span>👺</span>
+              <RostoGoblin />
               <span className="min-w-16">Goblins</span>
               <span className="text-muted">{partida.itensDosGoblins.length}</span>
               <span className="truncate">{icones(partida.itensDosGoblins)}</span>

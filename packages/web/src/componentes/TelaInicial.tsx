@@ -4,17 +4,9 @@ import { type ButtonHTMLAttributes, type ReactNode, useState } from "react";
 import { MAX_JOGADORES } from "@labirinto/engine";
 import { NOMES_DOS_PERSONAGENS } from "../jogo/personagens";
 import { type OpcoesDeJogo, type Participante, useJogo } from "../jogo/partida";
+import { sortearNomeDeRobo } from "../jogo/nomesDosRobos";
 import { retrato } from "../jogo/retratos";
 import { CORES_DOS_PEOES } from "./guia/pecasDoGuia";
-
-const NOMES_DE_ROBO = [
-  "Robô Faísca",
-  "Robô Parafuso",
-  "Robô Engrenagem",
-  "Robô Bússola",
-  "Robô Lanterna",
-  "Robô Ferrugem",
-];
 
 const PERSONAGENS = NOMES_DOS_PERSONAGENS.map((nome, i) => ({ nome, indice: i }));
 
@@ -24,7 +16,7 @@ function primeiroLivre<T>(opcoes: readonly T[], usados: readonly T[]): T {
 
 function nomeNovo(participantes: readonly Participante[], robo: boolean): string {
   const usados = participantes.map((p) => p.nome);
-  if (robo) return primeiroLivre(NOMES_DE_ROBO, usados);
+  if (robo) return sortearNomeDeRobo(usados);
   for (let i = 1; ; i++) if (!usados.includes(`Jogador ${i}`)) return `Jogador ${i}`;
 }
 

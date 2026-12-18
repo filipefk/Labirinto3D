@@ -15,6 +15,20 @@ import {
   SUL,
 } from "@labirinto/engine";
 import type { ReactNode } from "react";
+import imagemGoblin from "../../assets/goblin.png";
+
+/** Rosto do goblin; por padrão do tamanho do texto em volta, como um emoji. */
+export function RostoGoblin({ tamanho = "1.15em" }: { tamanho?: number | string }) {
+  return (
+    <img
+      src={imagemGoblin}
+      alt="goblin"
+      draggable={false}
+      className="inline-block shrink-0 align-[-0.2em] select-none"
+      style={{ width: tamanho, height: tamanho }}
+    />
+  );
+}
 
 export const CORES_DOS_PEOES = ["#c0392b", "#2e6fd1", "#2f9e5b", "#e0b021"];
 export const PERSONAGENS = ["Guerreiro", "Mago", "Elfo", "Anão"];
@@ -26,9 +40,9 @@ export const COR_DO_PORTAL: Record<CorPortal, string> = {
   azul: "#3c8de0",
 };
 
-export const EMOJI_DO_EVENTO: Record<CartaEvento, string> = {
+export const EMOJI_DO_EVENTO: Record<CartaEvento, ReactNode> = {
   tremor: "💥",
-  bando: "👺",
+  bando: <RostoGoblin />,
   ventania: "🌬️",
   passagem: "🚪",
   calmaria: "🍃",
@@ -187,7 +201,7 @@ export function FaceDoDado({ face, tamanho = 28 }: { face: FaceDado | null; tama
       }}
       title={face ? (evento ? "Evento" : `Goblin ${face}`) : "Ainda não rolado"}
     >
-      {face === null ? "·" : evento ? "?" : "👺"}
+      {face === null ? "·" : evento ? "?" : <RostoGoblin tamanho="1.3em" />}
     </span>
   );
 }
@@ -248,7 +262,7 @@ export function Portal({
       </svg>
       {goblin && (
         <span className="absolute right-[-6px] bottom-0" style={{ fontSize: tamanho * 0.38 }}>
-          👺
+          <RostoGoblin />
         </span>
       )}
     </span>

@@ -15,7 +15,7 @@ Jogo de labirinto deslizante 3D no navegador, a caminho de virar jogo online. Vi
 - `packages/web` — React + Three.js.
   - `jogo/cena.ts` — `CenaTabuleiro`: só desenha e anima; recebe `Lance`s e avisa cliques por callbacks. Não importa o store.
   - `jogo/partida.ts` — store Zustand: participantes (nome, personagem, robô), tela (`inicio`/`jogo`); `despachar` aplica a ação do humano no engine e enfileira o lance; na vez de um robô, ele joga sozinho depois de cada animação.
-  - `componentes/TelaInicial.tsx` — monta a expedição: humanos (todos neste computador) e robôs, personagem de cada um, regras. Retratos em `jogo/retratos.ts`.
+  - `componentes/TelaInicial.tsx` — monta a expedição: humanos (todos neste computador) e robôs, personagem de cada um, regras. Retratos em `jogo/retratos.ts`; nomes dos robôs sorteados de `jogo/nomes-robos.txt` (cópia da lista do War II) por `jogo/nomesDosRobos.ts`.
   - `componentes/Tabuleiro3D.tsx` — liga store e cena (redesenha em partida nova, anima a fila).
 - `prototipo/` — protótipo original de um arquivo; referência visual, fora do lint e do Prettier.
 

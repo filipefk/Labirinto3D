@@ -20,6 +20,7 @@ import { Modal } from "../Modal";
 import {
   Caixa,
   CORES_DOS_PEOES,
+  RostoGoblin,
   DiscoDoItem,
   Eco,
   FaceDoDado,
@@ -96,7 +97,9 @@ function Componentes() {
         <span>
           <b>Ecos</b>: marcam onde o portal de cada item vai se abrir.
         </span>
-        <span className="text-[30px]">👺</span>
+        <span className="text-[30px]">
+          <RostoGoblin />
+        </span>
         <span>
           <b>Goblins</b> saqueadores.
         </span>
