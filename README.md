@@ -4,6 +4,10 @@ Jogo de tabuleiro de labirinto deslizante em 3D, no navegador. A cada turno o jo
 
 > **Status:** jogo local e cooperativo (até 4 jogadores no mesmo computador) com o tabuleiro 3D, o deslocamento animado e o movimento do peão. O motor de regras tem testes. Ainda não há servidor.
 
+![Partida do Labirinto 3D com o tabuleiro em perspectiva e o painel do turno à direita](docs/partida.png)
+
+![Tabuleiro do Labirinto 3D visto de cima, com os portais coloridos e os peões](docs/tabuleiro.png)
+
 ## Como se joga
 
 Expedição cooperativa: o grupo tenta coletar os 16 itens antes dos goblins.
@@ -18,6 +22,7 @@ Expedição cooperativa: o grupo tenta coletar os 16 itens antes dos goblins.
 |---|---|
 | [`prototipo/tabuleiro3d.html`](prototipo/tabuleiro3d.html) | Protótipo original, num arquivo só (Three.js em `prototipo/vendor`). Abra por um servidor local: configuração `prototipo` do `.claude/launch.json` ou `python -m http.server` dentro da pasta |
 | [`packages/`](packages) | Código do jogo (monorepo, ver abaixo) |
+| [`docs/`](docs) | Prints do jogo usados neste README |
 
 ## Arquitetura
 
